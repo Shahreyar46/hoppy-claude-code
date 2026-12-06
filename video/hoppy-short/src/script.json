@@ -1,0 +1,14 @@
+{
+  "voice": {"provider": "edge", "edge": "en-US-BrianMultilingualNeural", "rate": "-4%",
+            "style": "Say this warmly and casually, like a developer telling a friend about a tool he loves, at a relaxed natural pace:"},
+  "lead_in": 0.35,
+  "gap": 0.4,
+  "lines": [
+    {"id": "hook", "text": "See that little number in your status bar? That's your Claude limit.", "pause": 0.4},
+    {"id": "warn", "text": "Five hours and the whole week, and it turns amber before you run out.", "pause": 0.5},
+    {"id": "hover", "text": "Hover it to see every account, and when each one resets.", "pause": 0.6},
+    {"id": "voice", "text": "And when you'd rather talk, click Voice and speak your own language.", "pause": 3.4},
+    {"id": "write", "text": "Hoppy writes it into Claude, and translates it if you like.", "pause": 0.6},
+    {"id": "cta", "text": "Hoppy. Free on the VS Code Marketplace.", "pause": 0.3}
+  ]
+}

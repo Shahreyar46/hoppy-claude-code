@@ -8,7 +8,7 @@ import { runHelper } from './gateway';
 import { LimitHit, resetLabel } from './limits';
 import { sameDir, Target } from './targets';
 import { formatTokens, UsageSummary } from './usage';
-import { ClaudeQuota } from './quota';
+import { ClaudeCredits, ClaudeQuota } from './quota';
 
 export interface UsageRow {
     dir: string;
@@ -30,6 +30,8 @@ export interface UsageRow {
     email?: string;
     /** Other AI: tokens per model in the last 7 days, largest first. */
     models?: { model: string; tokens: number }[];
+    /** Claude usage credits, when turned on for the account. */
+    credits?: ClaudeCredits;
 }
 
 /** Color level from the fuller window: 80% used warns, 95% is critical. */
@@ -77,6 +79,7 @@ export function buildRows(
                 weekReset: q.week?.resetsAt,
                 limit: hit ? resetLabel(hit) : undefined,
                 email: t.email,
+                credits: q.credits,
             };
         }
         return {
@@ -92,6 +95,7 @@ export function buildRows(
             limit: hit ? resetLabel(hit) : undefined,
             email: t.kind === 'claude' ? t.email : undefined,
             models: t.kind === 'other' ? u?.models : undefined,
+            credits: q?.credits,
         };
     });
 }
@@ -222,6 +226,28 @@ function nextUtcMidnight(now: number): number {
     return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1);
 }
 
+/** "$23.30" in the account's currency. */
+export function money(amount: number, currency: string): string {
+    try {
+        return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(amount);
+    } catch {
+        return `${amount.toFixed(2)} ${currency}`;
+    }
+}
+
+/** Usage credits as a card line: spent of the monthly limit, with a bar when a limit is set. */
+export function creditsLine(c: ClaudeCredits): CardLine {
+    const used = c.limit ? Math.round(c.pct ?? (c.used / c.limit) * 100) : undefined;
+    return {
+        label: 'Usage credits',
+        used,
+        value: money(c.used, c.currency),
+        detail: c.capped
+            ? `Monthly credit limit reached${c.limit ? ` (${money(c.limit, c.currency)})` : ''}`
+            : `${c.limit ? `of ${money(c.limit, c.currency)} this month` : 'spent this month'} · covers you past plan limits`,
+    };
+}
+
 export function buildCards(rows: UsageRow[], quota: Quota | undefined, now = Date.now()): Card[] {
     const claude: Card[] = [];
     const unused: Card[] = [];
@@ -238,6 +264,9 @@ export function buildCards(rows: UsageRow[], quota: Quota | undefined, now = Dat
         add('Session (5h)', r.h5Left, r.h5Reset, r.h5);
         add('Weekly', r.weekLeft, r.weekReset, r.week);
         const full = !!r.limit || lines.some((l) => (l.used ?? 0) >= 100);
+        if (r.credits) {
+            lines.push(creditsLine(r.credits));
+        }
         if (!lines.length && !full && r.current) {
             // The account in use is never "not used yet": its numbers are just not in yet.
             lines.push({ label: 'Session (5h)', value: '', detail: `${r.h5 ? `${formatTokens(r.h5)} tokens · ` : ''}Waiting for usage numbers…` });

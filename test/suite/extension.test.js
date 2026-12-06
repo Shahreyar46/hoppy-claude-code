@@ -181,7 +181,7 @@ suite('Hoppy', () => {
         assert.ok(walk, 'walkthrough getStarted exists');
         assert.strictEqual(walk.steps.length, 8, 'videos, switch, accounts, providers, continue, usage, voice, extras');
         assert.strictEqual(walk.steps[0].id, 'videos', 'guide opens with the video step');
-        for (const url of ['https://youtu.be/zhqcQeih3do', 'https://youtu.be/Sl9I1QzJ-zs']) {
+        for (const url of ['https://youtu.be/idpKgm9UJ8Y', 'https://youtu.be/rxCzyvcvtmw', 'https://youtu.be/Z1C0oJ9bHHY']) {
             assert.ok(walk.steps[0].description.includes(url), `video link ${url}`);
         }
         for (const step of walk.steps) {
@@ -793,6 +793,63 @@ suite('Hoppy', () => {
         assert.ok(pkg.displayName.startsWith('Hoppy - ') && pkg.displayName.endsWith('for Claude Code'), 'brand first, Claude only as compatibility');
         assert.ok(!pkg.keywords.includes('anthropic') && pkg.description.includes('Not affiliated with or endorsed by Anthropic'), 'no implied affiliation');
         assert.ok(pkg.keywords.includes('claude limit') && pkg.keywords.length <= 30);
+    });
+
+    test('remove account: the real command moves a throwaway account folder away (pop-up auto-confirmed)', async function () {
+        this.timeout(30000);
+        const home = os.homedir();
+        const dir = path.join(home, '.claude-account99');
+        fs.rmSync(dir, { recursive: true, force: true });
+        fs.mkdirSync(path.join(dir, 'projects', 'p1'), { recursive: true });
+        fs.writeFileSync(path.join(dir, 'projects', 'p1', 'chat.jsonl'), '{}\n');
+        fs.writeFileSync(path.join(dir, '.claude.json'), '{}');
+        const realWarn = vscode.window.showWarningMessage;
+        const asked = [];
+        vscode.window.showWarningMessage = async (msg, ...rest) => {
+            asked.push(msg);
+            return rest.find((x) => x === 'Move to Recycle Bin');
+        };
+        try {
+            assert.ok(targets.listTargets().some((t) => targets.sameDir(t.dir, dir)), 'throwaway account is listed');
+            await vscode.commands.executeCommand('hoppy.removeAccount', dir);
+        } finally {
+            vscode.window.showWarningMessage = realWarn;
+        }
+        assert.ok(asked.length === 1 && asked[0].includes('Remove the Claude account'), 'confirmation shown: ' + JSON.stringify(asked));
+        assert.ok(!fs.existsSync(dir), 'folder moved away');
+    });
+
+    test('usage credits, reset-aware %, and the switch settle wait', () => {
+        const q = require(path.join(out, 'quota.js'));
+        const uv = require(path.join(out, 'usageView.js'));
+        // Shape of a real /api/oauth/usage answer (numbers only).
+        const on = { is_enabled: true, monthly_limit: 50000, used_credits: 2330, utilization: 4.66, currency: 'USD', decimal_places: 2, spend_limit_reached: false };
+        const c = q.parseCredits(on);
+        assert.deepStrictEqual([c.used, c.limit, c.currency, c.pct, c.capped], [23.3, 500, 'USD', 4.66, false]);
+        assert.strictEqual(q.parseCredits({ ...on, is_enabled: false }), undefined, 'credits off: nothing shown');
+        assert.strictEqual(q.parseCredits({ is_enabled: true, used_credits: null }), undefined);
+        assert.strictEqual(q.parseCredits(null), undefined);
+        const parsed = q.parseQuota({ five_hour: { utilization: 22, resets_at: '2099-01-01T00:00:00Z' }, extra_usage: on });
+        assert.ok(parsed.credits && parsed.h5.used === 22);
+        assert.ok(q.parseQuota({ extra_usage: on }).credits, 'credits alone still count');
+        // A window whose reset time has passed shows 0%, not the stale number.
+        const now = Date.now();
+        const stale = q.afterResets({ h5: { used: 100, resetsAt: now - 1000 }, week: { used: 40, resetsAt: now + 3600000 }, at: now - 600000 }, now);
+        assert.deepStrictEqual([stale.h5.used, stale.week.used], [0, 40]);
+        // Card line
+        assert.strictEqual(uv.money(23.3, 'USD'), '$23.30');
+        const line = uv.creditsLine(c);
+        assert.deepStrictEqual([line.label, line.value, line.used], ['Usage credits', '$23.30', 5]);
+        assert.ok(line.detail.includes('$500.00'));
+        assert.ok(uv.creditsLine({ used: 500, limit: 500, currency: 'USD', pct: 100, capped: true }).detail.includes('reached'));
+        const rows = [{ dir: 'a', label: 'Account 2', kind: 'claude', current: true, exact: true, h5Left: 0.78, weekLeft: 0.97, credits: c }];
+        const cards = uv.buildCards(rows, undefined);
+        assert.ok(cards[0].lines.some((l) => l.label === 'Usage credits'), 'credits line on the card');
+        assert.notStrictEqual(cards[0].status, 'limit', 'a credits bar never marks the account as at its limit');
+        const capped = uv.buildCards([{ ...rows[0], credits: { used: 500, limit: 500, currency: 'USD', pct: 100 } }], undefined);
+        assert.notStrictEqual(capped[0].status, 'limit');
+        // Hoppy waits longer than Claude Code's 1 s settle before opening a tab after a switch.
+        assert.ok(require(path.join(out, 'extension.js')).PANEL_SETTLE_MS > 1000);
     });
 
     suiteTeardown(async () => {

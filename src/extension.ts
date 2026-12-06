@@ -28,6 +28,14 @@ let usageView: UsageViewProvider | undefined;
 /** Last OpenRouter free-request count, refreshed in the background (the status bar never waits for it). */
 let lastQuota: Quota | undefined;
 let usageLogged = false;
+/** When the Claude panel last changed account (CLAUDE_CONFIG_DIR), for the settle wait below. */
+let lastPanelChange = 0;
+/**
+ * Claude Code restarts its processes on a new CLAUDE_CONFIG_DIR only after a settle delay (SETTLE_MS = 1000
+ * in Claude Code 2.1.x). A tab opened inside that window grabs the old, still-running process, so it shows
+ * the previous account. Hoppy waits a little longer than the delay before opening a tab.
+ */
+export const PANEL_SETTLE_MS = 1700;
 
 function usageRows(): UsageRow[] {
     const exact = vscode.workspace.getConfiguration('hoppy').get<boolean>('claudeQuota', true);
@@ -189,6 +197,11 @@ async function raisePassedCaps(): Promise<void> {
  * new target right away. Tabs that are already open keep their account until closed or reloaded.
  */
 async function openFreshClaudeTab(message: string, session?: string): Promise<void> {
+    const wait = lastPanelChange + PANEL_SETTLE_MS - Date.now();
+    if (wait > 0) {
+        vscode.window.setStatusBarMessage('$(sync~spin) Hoppy: Claude Code is switching accounts…', wait);
+        await new Promise((r) => setTimeout(r, wait));
+    }
     let opened: 'session' | 'tab' | false = false;
     if (session) {
         try {
@@ -482,8 +495,9 @@ async function showMenu(context: vscode.ExtensionContext): Promise<void> {
 }
 
 const VIDEOS = [
-    { label: '$(play-circle) Overview', description: '2 min', detail: 'What Hoppy does: switch accounts and models, keep going when a limit hits', url: 'https://youtu.be/zhqcQeih3do' },
-    { label: '$(play-circle) Full tutorial', description: '4 min', detail: 'Every feature step by step, on real screens', url: 'https://youtu.be/Sl9I1QzJ-zs' },
+    { label: '$(play-circle) Overview', description: '2 min', detail: 'Multiple Claude accounts, keep going when a limit hits, free AI models, usage and voice', url: 'https://youtu.be/idpKgm9UJ8Y' },
+    { label: "$(play-circle) What's new in 1.2", description: '1 min', detail: 'Your Claude limit in the status bar, and voice to text in any language', url: 'https://youtu.be/rxCzyvcvtmw' },
+    { label: '$(play-circle) Usage tracker + Voice', description: '30 s', detail: 'The two new features in half a minute', url: 'https://youtu.be/Z1C0oJ9bHHY' },
 ];
 
 async function showVideos(): Promise<void> {
@@ -679,10 +693,15 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
                 }
                 target = (await vscode.window.showQuickPick(items, { title: 'Remove which Claude account?' }))?.target;
             }
+            log(`remove account: requested ${dir ?? '(picker)'} -> ${target?.dir ?? 'not found'}`);
             if (!target) {
+                if (dir) {
+                    vscode.window.showWarningMessage(`Hoppy could not find the account folder ${dir}. Refresh Settings and try again.`);
+                }
                 return;
             }
             if (!removable(target)) {
+                log(`remove account: ${target.dir} is not removable`);
                 vscode.window.showWarningMessage(`${target.label} can't be removed: it is Claude Code's default account (~/.claude).`);
                 return;
             }
@@ -707,8 +726,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
                 'Move to Recycle Bin',
             );
             if (pick !== 'Move to Recycle Bin') {
+                log(`remove account: cancelled for ${target.dir}`);
                 return;
             }
+            log(`remove account: confirmed for ${target.dir}`);
             if (current) {
                 const main = listTargets().find((x) => x.kind === 'claude' && sameDir(x.dir, path.join(os.homedir(), '.claude')));
                 if (main) {
@@ -797,6 +818,13 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
     context.subscriptions.push(
         vscode.workspace.onDidChangeConfiguration((e) => {
+            if (e.affectsConfiguration('claudeCode.environmentVariables')) {
+                lastPanelChange = Date.now();
+                // New account in the panel: fetch its exact numbers now instead of showing an old cache.
+                if (vscode.workspace.getConfiguration('hoppy').get<boolean>('claudeQuota', true)) {
+                    void fetchQuota(currentDir(), true).then(() => refreshStatus());
+                }
+            }
             if (e.affectsConfiguration('claudeCode.environmentVariables') || e.affectsConfiguration('hoppy')) {
                 refreshStatus();
             }

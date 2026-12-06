@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.3
+
+- **Usage credits**: if an account has Claude usage credits (extra usage) turned on, the hover card and the Hoppy Usage sidebar now show how much of the monthly credit limit is spent, for example "Usage credits $23.30 of $500.00 this month". It never marks the account as at its limit.
+- **Switching accounts is more reliable**: Claude Code waits one second before it restarts on a new account, and a tab opened in that moment kept the old account. Hoppy now waits for that before opening the new tab.
+- **Correct usage % after a switch or a reset**: Hoppy fetches the new account's exact numbers right away, and a 5-hour or weekly window that has reset shows 0% instead of the old value.
+- **Remove account** now writes each step to the Hoppy log (View > Output > Hoppy), so a problem can be traced.
+- **New videos**: the 2-minute overview, the 1.2 video and a 30-second usage + voice video are linked in the Get Started guide, More > Video guides and the README.
+
 ## 1.2.2
 
 - Name: **Hoppy - Usage Tracker, Multi-Account Switcher & Voice to Text for Claude Code**. Hoppy's own name comes first; "for Claude Code" only says what it works with. Hoppy is independent and not affiliated with or endorsed by Anthropic.

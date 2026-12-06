@@ -15,9 +15,24 @@ export interface QuotaWindow {
     resetsAt?: number;
 }
 
+/** Claude usage credits ("extra usage"): pay-as-you-go money that covers you past the plan limits. */
+export interface ClaudeCredits {
+    /** Spent this month, in currency units (e.g. 23.3 = $23.30). */
+    used: number;
+    /** Monthly limit in currency units, when one is set. */
+    limit?: number;
+    currency: string;
+    /** 0..100 of the monthly limit. */
+    pct?: number;
+    /** The monthly limit is used up. */
+    capped?: boolean;
+}
+
 export interface ClaudeQuota {
     h5?: QuotaWindow;
     week?: QuotaWindow;
+    /** Only when usage credits are turned on for the account. */
+    credits?: ClaudeCredits;
     at: number;
 }
 
@@ -47,16 +62,44 @@ function window(w: any): QuotaWindow | undefined {
     return { used: Math.max(0, Math.min(100, used)), resetsAt: Number.isFinite(reset) ? reset : undefined };
 }
 
+/** Usage credits from the usage answer's extra_usage block (amounts there are in minor units, e.g. cents). */
+export function parseCredits(x: any): ClaudeCredits | undefined {
+    if (!x || x.is_enabled !== true) {
+        return undefined;
+    }
+    const scale = 10 ** (Number.isInteger(x.decimal_places) ? x.decimal_places : 2);
+    const used = Number(x.used_credits);
+    if (x.used_credits === null || !Number.isFinite(used)) {
+        return undefined;
+    }
+    const limit = Number(x.monthly_limit);
+    const pct = Number(x.utilization);
+    return {
+        used: used / scale,
+        limit: x.monthly_limit !== null && Number.isFinite(limit) && limit > 0 ? limit / scale : undefined,
+        currency: typeof x.currency === 'string' && /^[A-Z]{3}$/.test(x.currency) ? x.currency : 'USD',
+        pct: x.utilization !== null && Number.isFinite(pct) ? Math.max(0, Math.min(100, pct)) : undefined,
+        capped: x.spend_limit_reached === true,
+    };
+}
+
 export function parseQuota(body: any, now = Date.now()): ClaudeQuota | undefined {
     const h5 = window(body?.five_hour);
     const week = window(body?.seven_day);
-    return h5 || week ? { h5, week, at: now } : undefined;
+    const credits = parseCredits(body?.extra_usage);
+    return h5 || week || credits ? { h5, week, credits, at: now } : undefined;
+}
+
+/** A window whose reset time has passed starts again from 0%, whatever the last answer said. */
+export function afterResets(q: ClaudeQuota, now = Date.now()): ClaudeQuota {
+    const fix = (w?: QuotaWindow) => (w && w.resetsAt !== undefined && w.resetsAt <= now ? { used: 0 } : w);
+    return { ...q, h5: fix(q.h5), week: fix(q.week) };
 }
 
 /** Last known exact numbers for an account (up to 30 minutes old), without network. */
 export function cachedQuota(dir: string): ClaudeQuota | undefined {
     const q = cache.get(key(dir));
-    return q && Date.now() - q.at < 30 * 60000 ? q : undefined;
+    return q && Date.now() - q.at < 30 * 60000 ? afterResets(q) : undefined;
 }
 
 /** Optional logger (no token is ever passed to it). Set by the extension. */

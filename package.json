@@ -2,7 +2,7 @@
   "name": "hoppy-claude-code",
   "displayName": "Hoppy - Usage Tracker, Multi-Account Switcher & Voice to Text for Claude Code",
   "description": "Independent extension for Claude Code: see your usage limits (exact 5-hour and weekly %) live in the status bar, keep multiple Claude accounts logged in and switch in one click without losing your chat context, continue the same chat on another account or on free AI models (Gemini, DeepSeek, OpenRouter, Groq and 20 more) when you hit a limit, and use voice to text in any language, including Bangla, with automatic translation. Not affiliated with or endorsed by Anthropic.",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "publisher": "shahreyar",
   "license": "MIT",
   "engines": {
@@ -454,14 +454,15 @@
           {
             "id": "videos",
             "title": "Watch how it works",
-            "description": "New to Hoppy? See it in action first. The overview takes 2 minutes; the tutorial shows every feature step by step.\n[Watch the overview (2 min)](https://youtu.be/zhqcQeih3do)\n[Watch the full tutorial (4 min)](https://youtu.be/Sl9I1QzJ-zs)",
+            "description": "New to Hoppy? See it in action first. The overview takes 2 minutes and covers everything; the 1.2 video shows the new usage tracker and voice.\n[Watch the overview (2 min)](https://youtu.be/idpKgm9UJ8Y)\n[Watch what's new in 1.2 (1 min)](https://youtu.be/rxCzyvcvtmw)\n[Usage tracker + voice (30 s)](https://youtu.be/Z1C0oJ9bHHY)",
             "media": {
               "image": "media/walkthrough/videos.jpg",
               "altText": "Hoppy video: switch Claude accounts and AI models in one click."
             },
             "completionEvents": [
-              "onLink:https://youtu.be/zhqcQeih3do",
-              "onLink:https://youtu.be/Sl9I1QzJ-zs",
+              "onLink:https://youtu.be/idpKgm9UJ8Y",
+              "onLink:https://youtu.be/rxCzyvcvtmw",
+              "onLink:https://youtu.be/Z1C0oJ9bHHY",
               "onCommand:hoppy.videos"
             ]
           },

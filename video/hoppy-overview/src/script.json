@@ -1,0 +1,108 @@
+{
+  "voice": {
+    "provider": "edge",
+    "gemini": "Charon",
+    "edge": "en-US-BrianMultilingualNeural",
+    "rate": "-4%",
+    "style": "Say this warmly and casually, like a developer telling a friend about a tool he loves, at a relaxed natural pace:"
+  },
+  "lead_in": 0.35,
+  "gap": 0.45,
+  "lines": [
+    {
+      "id": "hook",
+      "text": "You're in the middle of a big change, and Claude stops. Usage limit reached.",
+      "pause": 0.6
+    },
+    {
+      "id": "wait",
+      "text": "So now you wait five hours. Or do you?",
+      "pause": 0.7
+    },
+    {
+      "id": "meet",
+      "text": "This is Hoppy. It keeps Claude Code working all day.",
+      "pause": 0.8
+    },
+    {
+      "id": "acc1",
+      "text": "First, add all your Claude accounts. Work, personal, a side project. Each one stays logged in.",
+      "pause": 0.5
+    },
+    {
+      "id": "acc2",
+      "text": "Switch between them with one click in the status bar. No logging out, no terminal.",
+      "pause": 0.5
+    },
+    {
+      "id": "acc3",
+      "text": "And your chat comes with you. Type resume, and the same conversation is right there.",
+      "pause": 0.8
+    },
+    {
+      "id": "lim1",
+      "text": "Hit a limit in the middle of a task? Hoppy notices right away.",
+      "pause": 0.4
+    },
+    {
+      "id": "lim2",
+      "text": "One click, and the same chat continues on your other account.",
+      "pause": 0.5
+    },
+    {
+      "id": "lim3",
+      "text": "When your limit resets, Hoppy tells you, so you can switch back.",
+      "pause": 0.8
+    },
+    {
+      "id": "free1",
+      "text": "Out of Claude for today? Keep going with other AI models, many of them free.",
+      "pause": 0.5
+    },
+    {
+      "id": "free2",
+      "text": "Connect OpenRouter, Gemini, Groq, DeepSeek, or more than twenty other providers.",
+      "pause": 0.5
+    },
+    {
+      "id": "free3",
+      "text": "Claude Code keeps working with them. And if one model is busy, the next one takes over.",
+      "pause": 0.8
+    },
+    {
+      "id": "use1",
+      "text": "You'll also see every limit coming. The status bar shows your five hour and weekly usage.",
+      "pause": 0.4
+    },
+    {
+      "id": "use2",
+      "text": "Hover for all your accounts, or keep them open in the sidebar.",
+      "pause": 0.8
+    },
+    {
+      "id": "voice1",
+      "text": "And when typing feels slow, just talk. Click Voice, and speak in any language.",
+      "pause": 3.6
+    },
+    {
+      "id": "voice2",
+      "text": "Hoppy writes it into Claude, or translates it for you.",
+      "pause": 0.8
+    },
+    {
+      "id": "set1",
+      "text": "Everything lives in one settings page. Your accounts, your AI providers, the models, and the backups.",
+      "pause": 0.6
+    },
+    {
+      "id": "trust",
+      "text": "Your Claude login is never sent anywhere else, and your keys stay on your computer.",
+      "pause": 0.8
+    },
+    {
+      "id": "cta",
+      "text": "Hoppy is free. Search Hoppy in the VS Code Marketplace, and keep Claude Code going.",
+      "pause": 0.3
+    }
+  ]
+}

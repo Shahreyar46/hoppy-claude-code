@@ -1,0 +1,68 @@
+{
+  "voice": {
+    "provider": "gemini",
+    "gemini": "Charon",
+    "edge": "en-US-ChristopherNeural",
+    "rate": "-2%",
+    "style": "Say this warmly and casually, like a developer telling a friend about a tool he loves, at a relaxed natural pace:"
+  },
+  "lead_in": 0.7,
+  "gap": 0.4,
+  "lines": [
+    {
+      "id": "hook",
+      "text": "Four forty. You're deep in a task, and Claude is still writing.",
+      "pause": 0.5
+    },
+    {
+      "id": "warn",
+      "text": "Then the little number in your status bar turns amber.",
+      "pause": 0.8
+    },
+    {
+      "id": "reveal",
+      "text": "That's Hoppy, keeping your Claude limit in sight.",
+      "pause": 0.4
+    },
+    {
+      "id": "hover",
+      "text": "Hover it, and every account is right there. Five hours, the week, and when each one resets.",
+      "pause": 0.5
+    },
+    {
+      "id": "side",
+      "text": "Or keep them all open in the sidebar, with a Switch next to each one.",
+      "pause": 0.5
+    },
+    {
+      "id": "switch",
+      "text": "Running low? One click, and you're on your other account, with the same chat.",
+      "pause": 0.7
+    },
+    {
+      "id": "voice",
+      "text": "And when typing feels slow, just click Voice, and say it.",
+      "pause": 4.6
+    },
+    {
+      "id": "write",
+      "text": "In Bangla, or any language. Hoppy writes it into Claude, or translates it for you.",
+      "pause": 0.5
+    },
+    {
+      "id": "review",
+      "text": "You read it, press Enter, and keep going.",
+      "pause": 0.8
+    },
+    {
+      "id": "claim",
+      "text": "See your limit before it hits. Speak your own language.",
+      "pause": 0.7
+    },
+    {
+      "id": "cta",
+      "text": "Hoppy is free. Search Hoppy in Extensions, click Install, and it's right there in your status bar.",
+      "pause": 0.3
+    }
+  ]
+}

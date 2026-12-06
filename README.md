@@ -42,10 +42,12 @@ Your Claude login is never routed through anything. Claude models always come fr
 
 ## Videos
 
-| Overview (2 min) | Full tutorial (4 min) |
+| Full overview (2 min) | What's new in 1.2 (1 min) |
 |---|---|
-| [![Hoppy overview](https://i.ytimg.com/vi/zhqcQeih3do/hqdefault.jpg)](https://youtu.be/zhqcQeih3do) | [![Hoppy full tutorial](https://i.ytimg.com/vi/Sl9I1QzJ-zs/hqdefault.jpg)](https://youtu.be/Sl9I1QzJ-zs) |
-| Switch accounts and models, keep going when a limit hits | Every feature step by step, on real screens |
+| [![Hoppy overview: accounts, limits, free AI models, voice](https://i.ytimg.com/vi/idpKgm9UJ8Y/hqdefault.jpg)](https://youtu.be/idpKgm9UJ8Y) | [![Hoppy 1.2: usage tracker and voice in any language](https://i.ytimg.com/vi/rxCzyvcvtmw/hqdefault.jpg)](https://youtu.be/rxCzyvcvtmw) |
+| Multiple Claude accounts, keep going when a limit hits, free AI models, usage and voice | Your Claude limit in the status bar, and talk to Claude in any language |
+
+Prefer 30 seconds? [Usage tracker and multilingual voice input](https://youtu.be/Z1C0oJ9bHHY).
 
 Inside VS Code: Hoppy menu → **More** → **Video guides**.
 

@@ -1,0 +1,204 @@
+<title>Hoppy · Usage + Voice</title>
+<!--
+  Hoppy short: only the usage widget and Voice (speak any language, translate). ~32 s, renders 16:9 and 9:16 (?ar=9x16).
+  Same world as the promo. All names, emails and numbers are fake.
+-->
+<style>
+
+  :root{--ink:#2A1414;--coral:#FF6B8B;--peach:#FFB38A;--amber:#E5A50A;--green:#89D185;--red:#C72E2E;
+        --win:#1F1F1F;--chrome:#181818;--line:#2B2B2B;--txt:#CCCCCC;--dim:#8B8B8B;--blue:#0078D4}
+  #stage{color:var(--ink);font-family:Geist,system-ui,sans-serif}
+  #ground{position:absolute;inset:0;background:
+    radial-gradient(120% 90% at 8% 0%,#FFF1E6 0%,rgba(255,241,230,0) 55%),
+    linear-gradient(135deg,#FFE7D6 0%,#FFC2A1 48%,#FF9C8F 100%)}
+  #grain{position:absolute;inset:0;opacity:.07;mix-blend-mode:multiply}
+  #vig{position:absolute;inset:0;background:radial-gradient(120% 100% at 50% 45%,rgba(0,0,0,0) 62%,rgba(122,46,46,.16) 100%)}
+  #world{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+  .gtype{position:absolute;font-weight:650;letter-spacing:-0.035em;white-space:nowrap;color:var(--ink)}
+  .win{position:absolute;width:1620px;height:920px;border-radius:14px;overflow:hidden;background:var(--win);
+       box-shadow:0 46px 90px -10px rgba(120,40,30,.42),0 8px 18px rgba(60,10,10,.22);font-family:Geist,sans-serif;color:var(--txt)}
+  .tbar{position:absolute;left:0;top:0;right:0;height:44px;background:var(--chrome);border-bottom:1px solid var(--line);display:flex;align-items:center;font-size:17px;color:var(--dim)}
+  .dots{display:flex;gap:9px;margin-left:18px}.dots i{width:13px;height:13px;border-radius:50%;display:block}
+  .ttl{position:absolute;left:0;right:0;text-align:center}
+  .act{position:absolute;left:0;top:44px;bottom:34px;width:56px;background:var(--chrome);border-right:1px solid var(--line)}
+  .act b{position:absolute;left:16px;width:24px;height:24px;border-radius:5px;border:2px solid #6E6E6E}
+  .tabs{position:absolute;left:56px;top:44px;width:944px;height:40px;background:var(--chrome);border-bottom:1px solid var(--line);display:flex}
+  .tab{height:40px;padding:0 20px;display:flex;align-items:center;gap:8px;font-size:17px;color:var(--dim);border-right:1px solid var(--line)}
+  .tab.on{background:var(--win);color:#E8E8E8;border-top:2px solid var(--coral)}
+  .code{position:absolute;left:56px;top:96px;width:944px;font:19px/31px "Geist Mono",monospace;color:#D4D4D4}
+  .ln{display:flex;white-space:pre;height:31px}.ln .n{width:62px;text-align:right;padding-right:22px;color:#6E7681}
+  .k{color:#C586C0}.f{color:#DCDCAA}.s{color:#CE9178}.v{color:#9CDCFE}.c{color:#4EC9B0}.p{color:#808080}
+  .add{background:rgba(46,160,67,.18)}.add .n{color:#3FB950}
+  .panel{position:absolute;left:1000px;top:44px;width:620px;bottom:34px;background:#1E1E1E;border-left:1px solid var(--line)}
+  .phead{height:40px;display:flex;align-items:center;gap:10px;padding:0 18px;font-size:17px;color:#E8E8E8;border-bottom:1px solid var(--line);background:var(--chrome)}
+  .msg{position:absolute;left:18px;right:18px;font-size:19px;line-height:29px}
+  .ubub{background:#2D2D30;border:1px solid #3C3C3C;border-radius:10px;padding:12px 16px;color:#E8E8E8}
+  .atxt{color:#D0D0D0}
+  .tool{font:16px "Geist Mono",monospace;color:#3FB950}
+  .inp{position:absolute;left:16px;right:16px;top:656px;height:100px;border:1px solid #3C3C3C;border-radius:12px;background:#252526;padding:14px 16px;font-size:19px;line-height:28px;color:#E8E8E8}
+  .ph{color:#6E6E6E}
+  .send{position:absolute;right:12px;bottom:12px;width:38px;height:38px;border-radius:9px;background:#D97757;display:flex;align-items:center;justify-content:center}
+  .sbar{position:absolute;left:0;right:0;bottom:0;height:34px;background:var(--chrome);border-top:1px solid var(--line);font-size:18px;color:#BDBDBD}
+  .si{position:absolute;top:0;height:34px;display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;border-radius:3px}
+  .card{position:absolute;background:#252526;border:1px solid #454545;border-radius:10px;box-shadow:0 18px 40px rgba(0,0,0,.45);color:#CCCCCC;overflow:hidden}
+  .acct{position:absolute;left:16px;right:16px;height:128px;border:1px solid #3A3A3A;border-radius:9px;background:#2A2A2C;padding:14px 16px}
+  .an{font-size:20px;font-weight:650;color:#EDEDED}.ae{font-size:15px;color:#9A9A9A;margin-left:10px;font-weight:400}
+  .badge{position:absolute;right:16px;top:14px;font-size:14px;padding:2px 9px;border-radius:5px}
+  .row2{position:absolute;left:16px;right:16px;height:22px;display:flex;align-items:center;gap:10px;font-size:15px;color:#A8A8A8}
+  .row2 .lb{width:58px}.track{flex:1;height:9px;border-radius:5px;background:#3A3A3C;position:relative;overflow:hidden}
+  .fillb{position:absolute;left:0;top:0;bottom:0;border-radius:5px}
+  .row2 .pc{width:50px;text-align:right;color:#DADADA}.row2 .rs{width:120px;color:#8E8E8E}
+  .sw{position:absolute;right:16px;top:14px;font-size:16px;color:#4FA3FF}
+  .callout{position:absolute;display:flex;align-items:center;gap:16px;padding:14px 22px 14px 14px;border-radius:14px;background:#FFF8F3;box-shadow:0 18px 36px rgba(120,40,30,.28)}
+  .bubble{position:absolute;padding:16px 20px;border-radius:14px;background:#FFF8F3;color:var(--ink);box-shadow:0 18px 36px rgba(0,0,0,.35)}
+  .bn{font-family:"Nirmala UI","Noto Sans Bengali",Geist,sans-serif}
+  .ext{position:absolute;left:56px;top:44px;width:470px;bottom:34px;background:#1B1B1B;border-right:1px solid var(--line)}
+  .xbtn{position:absolute;height:28px;border-radius:4px;background:var(--blue);color:#fff;font-size:15px;display:flex;align-items:center;justify-content:center}
+  #endc{position:absolute;inset:0}
+  .side{position:absolute;left:56px;top:44px;width:430px;bottom:34px;background:#1B1B1B;border-right:1px solid var(--line);overflow:hidden;font-size:19px;color:#CCCCCC}
+  .sh{height:40px;display:flex;align-items:center;padding:0 16px;font-size:14px;letter-spacing:.06em;color:#BDBDBD;font-weight:600;border-bottom:1px solid var(--line)}
+  .sblk{position:absolute;left:0;right:0;padding:12px 16px;border-bottom:1px solid #2A2A2A}
+  .sn{font-weight:650;color:#EDEDED;font-size:20px}.se{color:#8E8E8E;font-size:15px;margin-left:8px}
+  .sst{font-size:14px;margin-left:8px}.slink{position:absolute;right:16px;top:12px;color:#4FA3FF;font-size:16px}
+  .srow{display:flex;align-items:center;gap:10px;margin-top:9px;font-size:16px}.srow .l{width:96px;color:#BDBDBD}
+  .srow .tr{flex:1;height:7px;border-radius:4px;background:#333;position:relative;overflow:hidden}.srow .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;display:block}
+  .srow .v{width:84px;text-align:right;font-weight:650;color:#E8E8E8}.ssub{font-size:14px;color:#8A8A8A;margin:2px 0 0 106px}
+  .cta{position:absolute;left:50%;transform:translateX(-50%);height:76px;padding:0 34px;border-radius:12px;background:var(--ink);color:#FFF4EC;font-size:32px;font-weight:600;display:flex;align-items:center;gap:14px;white-space:nowrap}
+
+  .vt{position:absolute;left:50%;transform:translateX(-50%);padding:22px 38px;border-radius:22px;background:#FFF4EC;color:#2A1414;font:700 64px Geist,sans-serif;letter-spacing:-0.03em;white-space:nowrap;box-shadow:0 18px 40px rgba(90,20,20,.28);text-align:center}
+  .vt small{display:block;font-size:34px;font-weight:550;color:#7A3B32;letter-spacing:-0.01em;margin-top:6px}
+</style>
+
+<div id="ground"></div>
+<svg id="grain" width="1920" height="1920"><filter id="gn"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7"/><feColorMatrix values="0 0 0 0 .4  0 0 0 0 .2  0 0 0 0 .15  0 0 0 .9 0"/></filter><rect width="1920" height="1920" filter="url(#gn)"/></svg>
+
+<div id="world">
+  <div class="win" id="w1" style="left:300px;top:80px"></div>
+  <div class="callout" id="callout" style="left:1395px;top:762px"><img src="assets/icon.png" style="width:78px;height:78px;border-radius:18px"><div>
+    <div style="font-size:52px;font-weight:700;letter-spacing:-0.03em;line-height:1">Hoppy</div>
+    <div style="font-size:21px;color:#7A3B32;margin-top:6px">Your Claude limit, live</div></div></div>
+  <svg id="conn" width="40" height="160" style="position:absolute;left:1575px;top:850px;overflow:visible"><path id="connP" d="M20 0 L20 118" stroke="#FFF8F3" stroke-width="4" stroke-linecap="round" fill="none"/></svg>
+  <div class="bubble" id="bub" style="left:1370px;top:610px;width:520px">
+    <div style="font-size:16px;color:#9A5A50;margin-bottom:6px">You, speaking Bangla</div>
+    <div class="bn" style="font-size:31px;line-height:44px;font-weight:600">লগইন পেজে একটা ডার্ক মোড টগল যোগ করো</div>
+  </div>
+  <div id="cursor" style="position:absolute;left:0;top:0;width:34px;z-index:60;filter:drop-shadow(0 3px 5px rgba(0,0,0,.35))"></div>
+</div>
+<div id="vig"></div>
+
+<div class="vt" id="vt0" style="top:150px">Your Claude limit<small>live in the status bar</small></div>
+<div class="vt" id="vt1" style="top:150px">Every account<small>5 hours · week · resets</small></div>
+<div class="vt" id="vt2" style="top:150px">Speak any language<small>Hoppy writes it into Claude</small></div>
+
+<div id="endc" style="position:absolute;inset:0">
+  <div id="endLock" style="position:absolute;left:50%;top:40%;display:flex;align-items:center;gap:30px;transform:translate(-50%,-50%)">
+    <img id="endIcon" src="assets/icon.png" style="width:170px;height:170px;border-radius:40px;box-shadow:0 30px 60px rgba(120,40,30,.35)">
+    <div style="overflow:hidden"><div id="endName" style="font-size:170px;font-weight:700;letter-spacing:-0.05em;line-height:1">Hoppy</div></div>
+  </div>
+  <div id="endSub" style="position:absolute;left:0;right:0;top:56%;text-align:center;font-size:40px;font-weight:550;color:#5A2A24">Claude usage + voice in any language</div>
+  <div class="cta" id="endCta" style="top:64%">Free on the VS Code Marketplace</div>
+</div>
+
+<script>
+const V=M.AR==='9x16', W=V?1080:1920, H=V?1920:1080, L=M.line, w=M.word, $=M.$, END=L('cta').end+2.6;
+
+const CODE=['<span class="k">export function</span> <span class="f">LoginPage</span>() {','  <span class="k">const</span> [<span class="v">email</span>, <span class="f">setEmail</span>] = <span class="f">useState</span>(<span class="s">""</span>);','  <span class="k">return</span> (','    &lt;<span class="c">main</span> <span class="v">className</span>=<span class="s">"login"</span>&gt;','      &lt;<span class="c">h1</span>&gt;Welcome back&lt;/<span class="c">h1</span>&gt;','      &lt;<span class="c">Field</span> <span class="v">label</span>=<span class="s">"Email"</span> /&gt;','      &lt;<span class="c">Button</span>&gt;Sign in&lt;/<span class="c">Button</span>&gt;','    &lt;/<span class="c">main</span>&gt;','  );','}'];
+const ACC=[['Work','dev@acme.dev',81,61,'6:10 pm','Fri 9:00',true],['Personal','me@home.dev',6,22,'7:55 pm','Sat 2:00',false],['Side project','side@lab.dev',12,40,'5:30 pm','Mon 8:00',false]];
+$('w1').innerHTML=
+  '<div class="tbar"><div class="dots"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i></div><div class="ttl">LoginPage.tsx — login-page — Visual Studio Code</div></div>'+
+  '<div class="act"><b style="top:18px"></b><b style="top:64px"></b><b style="top:110px"></b></div>'+
+  '<div class="tabs"><div class="tab on">⚛ LoginPage.tsx</div><div class="tab">theme.ts</div></div>'+
+  '<div class="code">'+CODE.map((h,i)=>'<div class="ln"><span class="n">'+(i+1)+'</span>'+h+'</div>').join('')+'</div>'+
+  '<div class="panel"><div class="phead"><span style="color:#D97757">✻</span> Claude Code<span style="margin-left:auto;color:#8B8B8B;font-size:15px">Login theme</span></div>'+
+    '<div class="msg ubub" style="top:62px">Make the login page follow the app\'s theme</div>'+
+    '<div class="msg atxt" style="top:142px">Done: LoginPage now reads the theme from useTheme().</div>'+
+    '<div class="inp"><span id="inTxt"></span><span class="ph" id="inPh">ctrl esc to focus or unfocus Claude</span>'+
+      '<div id="inTag" style="position:absolute;left:16px;bottom:10px;font-size:14px;color:#D9A27A">🎤 Voice · translated from Bangla</div>'+
+      '<div class="send"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div></div>'+
+  '<div class="card" id="hc" style="left:1040px;top:356px;width:520px;height:516px">'+
+    '<div style="height:52px;display:flex;align-items:center;padding:0 18px;font-size:19px;font-weight:650;color:#EDEDED;border-bottom:1px solid #3A3A3A">Hoppy · Usage</div>'+
+    ACC.map((a,i)=>'<div class="acct" id="ac'+i+'" style="top:'+(64+i*140)+'px"><div><span class="an">'+a[0]+'</span><span class="ae">'+a[1]+'</span></div>'+
+      (a[6]?'<div class="badge" style="background:rgba(79,163,106,.22);color:#7FD39A">In use</div>':'<div class="sw">Switch</div>')+
+      '<div class="row2" style="top:56px"><span class="lb">5 hours</span><div class="track"><div class="fillb" id="f5_'+i+'" style="background:'+(a[2]>=70?'#E5A50A':'#4FA36A')+'"></div></div><span class="pc">'+a[2]+'%</span><span class="rs" id="r5_'+i+'">resets '+a[4]+'</span></div>'+
+      '<div class="row2" style="top:90px"><span class="lb">Week</span><div class="track"><div class="fillb" id="fw_'+i+'" style="background:#4FA36A"></div></div><span class="pc">'+a[3]+'%</span><span class="rs" id="rw_'+i+'">resets '+a[5]+'</span></div></div>').join('')+
+  '</div>'+
+  '<div class="sbar">'+
+    '<div class="si" style="left:14px;width:110px;color:#BDBDBD">⎇ main</div>'+
+    '<div class="si" id="aAcct" style="left:986px;width:178px"><span style="color:#E8A0AE">✦</span><span>Claude · Work</span></div>'+
+    '<div class="si" id="aUse" style="left:1168px;width:212px"><span>▣</span><span id="aUseT"></span></div>'+
+    '<div class="si" id="aVoice" style="left:1386px;width:104px"><span id="aVoiceI">🎤</span><span id="aVoiceT">Voice</span><span id="aWave" style="display:none;gap:3px;align-items:center;height:20px"></span></div>'+
+    '<div class="si" id="aCC" style="left:1500px;width:112px;color:#BDBDBD">✻ Claude Code</div></div>';
+const bars=Array.from({length:7},()=>{const b=document.createElement('i');b.style.cssText='display:block;width:3px;border-radius:2px;background:#fff';$('aWave').appendChild(b);return b;});
+$('cursor').innerHTML=M.CURSOR;
+
+/* times */
+const tNum=w('hook','number'), tLimit=w('hook','limit'), tFive=w('warn','Five'), tWeek=w('warn','week'), tAmber=w('warn','amber');
+const tHover=w('hover','Hover'), tAcct=w('hover','account'), tReset=w('hover','resets');
+const tTalk=w('voice','talk'), tVoice=w('voice','Voice');
+const BN0=L('voice').end+0.55, BN1=BN0+2.51, tStop=BN1+0.25;
+const tWrites=w('write','writes'), tTrans=w('write','translates'), tEnd=L('cta').start-0.25, tFree=w('cta','Free');
+
+/* camera: [t, x, y, s (16:9), x, y, s (9:16)]; vertical frames tighter and sits the subject lower, under the title card */
+const CS=M.CAM, FS=[9,0.95];
+const KEYS=[[0,1110,540,1.0,1110,700,0.62],[tNum-0.25,1530,930,2.2,1574,975,2.4],[tHover-0.35,1600,720,1.6,1590,720,1.8],
+  [L('voice').start-0.2,1640,860,1.7,1630,880,1.9],[L('write').start-0.35,1640,770,1.45,1600,800,1.6],[tEnd,1110,540,0.7,1300,540,0.6]];
+const ix=V?[4,5,6]:[1,2,3];
+const trk=j=>M.track(KEYS[0][ix[j]],KEYS.slice(1).map((k,n)=>[k[0],k[ix[j]],n===0?FS:CS]));
+const camX=trk(0), camY=trk(1), camS=trk(2);
+const yOff=s=>V?-0.1*H/s:0;
+
+const cur=M.path([[tHover-0.6,2050,1150],[tHover-0.05,1595,985],[tHover+0.9,1600,700],[tTalk,1700,760],[tVoice-0.04,1738,985],[tStop-0.05,1738,985],[tStop+0.5,1750,1000]]);
+const press=M.presses([tVoice,tStop]);
+const curOn=t=>M.clamp((t-tHover+0.6)/0.2)*(1-M.clamp((t-tStop-0.6)/0.25));
+const ENG='Add a dark mode toggle to the login page.';
+
+/* sound */
+M.cue(tNum-0.25,'whoosh',{g:0.5,d:0.6,pan:0.35}); M.cue(tLimit,'pop',{g:0.5}); M.cue(tLimit+0.05,'shimmer',{g:0.3,d:0.6});
+M.cue(tFive,'tick',{g:0.35}); M.cue(tWeek,'tick',{g:0.35}); M.cue(tAmber-0.6,'roll',{g:0.4,d:0.6}); M.cue(tAmber,'thud',{g:0.45}); M.cue(tAmber+0.02,'sub',{g:0.3});
+M.cue(tHover-0.3,'whoosh',{g:0.4,d:0.5}); M.cue(tHover,'hover',{g:0.3}); M.cue(tHover+0.15,'swish',{g:0.35}); [0,1,2].forEach(i=>M.cue(tAcct+i*0.11,'tick',{g:0.3})); M.cue(tReset,'tick',{g:0.3});
+M.cue(L('voice').start-0.2,'whoosh',{g:0.45,d:0.6}); M.cue(tVoice,'click',{g:0.6,pan:0.45}); M.cue(tVoice+0.06,'bubble',{g:0.45}); M.cue(BN0-0.2,'pop',{g:0.35}); M.cue(tStop,'click',{g:0.5});
+M.cue(tWrites,'pop',{g:0.45}); M.cue(tTrans,'shimmer',{g:0.4,d:0.8});
+M.cue(tEnd+0.35,'riser',{g:0.35,d:0.9}); M.cue(tEnd+0.35,'reveal',{g:0.75}); M.cue(tFree,'pop',{g:0.4});
+
+const blur=(el,b)=>{el.style.filter=b>0.05?'blur('+b.toFixed(1)+'px)':'';};
+M.video({W,H,T:END,bg:'#FFC2A1',draw:(t)=>{
+  const s=camS(t); M.cam($('world'),W,H,camX(t),camY(t)+yOff(s),s);
+  /* usage item: highlights 5h then wk, rolls 78 → 81, turns amber */
+  const p=t<tAmber-0.6?78:Math.round(M.lerp(78,81,M.eo(M.clamp((t-tAmber+0.6)/0.6))));
+  const hl='background:rgba(255,255,255,.2);border-radius:3px;padding:0 3px';
+  const hi5=M.win(t,tFive-0.05,tWeek-0.1), hiW=M.win(t,tWeek-0.05,tAmber-0.6);
+  $('aUseT').innerHTML='<span style="'+(hi5?hl:'')+'">5h '+p+'%</span> · <span style="'+(hiW?hl:'')+'">wk 61%</span>';
+  const amber=t>=tAmber-0.05; $('aUse').style.background=amber?'#8F7200':'transparent'; $('aUse').style.color=amber?'#fff':'#E5A50A';
+  /* callout rising from the item */
+  const cv=M.vis(t,tLimit-0.15,tHover-0.25,{lin:0.25,lout:0.2,blur:8}), ck=M.sp(t,tLimit-0.15,[14,0.8]);
+  $('callout').style.opacity=cv.o; blur($('callout'),cv.blur); $('callout').style.transform='translateY('+((1-ck)*60)+'px) scale('+(0.9+0.1*ck)+')';
+  M.stroke($('connP'),t,tLimit-0.2,0.35); $('conn').style.opacity=cv.o;
+  /* hover card */
+  const hv=M.vis(t,tHover+0.05,L('voice').start+0.1,{lin:0.22,lout:0.15,blur:6}), hk=M.sp(t,tHover+0.05,M.MORPH);
+  $('hc').style.opacity=hv.o; $('hc').style.transformOrigin='50% 100%'; $('hc').style.transform='translateY('+((1-hk)*24)+'px) scale('+(0.94+0.06*hk)+')';
+  ACC.forEach((a,i)=>{const k=M.sp(t,tAcct+i*0.11,M.MORPH); const e=$('ac'+i); e.style.opacity=M.clamp((t-tAcct-i*0.11)/0.15); e.style.transform='translateY('+((1-k)*18)+'px)';
+    const u=M.eo(M.clamp((t-tAcct-0.2-i*0.06)/0.6)); $('f5_'+i).style.width=(a[2]*u)+'%'; $('fw_'+i).style.width=(a[3]*u)+'%';
+    const r=M.clamp((t-tReset+0.1-i*0.08)/0.2); $('r5_'+i).style.opacity=r; $('rw_'+i).style.opacity=r;});
+  /* voice */
+  const listening=t>=tVoice+0.04&&t<tStop+0.02, writing=t>=tStop+0.02&&t<tWrites;
+  const vi=$('aVoice'); vi.style.background=listening?'#C72E2E':'transparent'; vi.style.color=listening?'#fff':'#BDBDBD'; vi.style.width=listening?'200px':'104px'; $('aCC').style.opacity=listening?0:1;
+  M.setText($('aVoiceT'),listening?'Listening 0:0'+Math.min(9,Math.floor(t-tVoice)):writing?'Writing…':'Voice'); M.setText($('aVoiceI'),listening?'●':writing?'◌':'🎤');
+  $('aWave').style.display=listening&&t>BN0-0.1&&t<BN1+0.1?'flex':'none';
+  bars.forEach((b,i)=>{const amp=M.win(t,BN0,BN1)?0.35+0.65*Math.abs(M.noise(t*9+i*1.7)):0.15; b.style.height=(4+14*amp)+'px';});
+  const bv=M.vis(t,BN0-0.2,tTrans+0.9,{lin:0.22,lout:0.2,blur:8}); $('bub').style.opacity=bv.o; blur($('bub'),bv.blur); $('bub').style.transform='translateY('+((1-M.sp(t,BN0-0.2,M.MORPH))*30)+'px)';
+  const typed=t>=tWrites; M.setText($('inTxt'),typed?ENG:''); $('inPh').style.display=typed?'none':'inline'; $('inTag').style.opacity=typed?M.clamp((t-tTrans)/0.2):0;
+  /* cursor */
+  const c=cur(t); $('cursor').style.transform='translate('+c.x+'px,'+c.y+'px) scale('+(1-0.15*press(t))+')'; $('cursor').style.opacity=M.clamp(curOn(t));
+  /* vertical title cards */
+  [[-1,tHover-0.3],[tHover-0.1,L('voice').start-0.1],[L('voice').start+0.1,tEnd-0.1]].forEach(([a,b],i)=>{const e=$('vt'+i); if(!V){e.style.display='none';return;}
+    const v=M.vis(t,a,b,{lin:0.2,lout:0.15,blur:10}); e.style.opacity=v.o; blur(e,v.blur); e.style.transform='translateX(-50%) scale('+(0.92+0.08*M.sp(t,a,M.MORPH))+')';});
+  /* end card */
+  const ew=M.clamp((t-tEnd)/0.45); $('world').style.opacity=1-M.eio(ew);
+  const ek=M.sp(t,tEnd+0.35,[11,0.82]); $('endIcon').style.transform='scale('+ek+') rotate('+((1-ek)*-12)+'deg)'; $('endIcon').style.opacity=M.clamp((t-tEnd-0.35)/0.1);
+  const nk=M.eo5(M.clamp((t-tEnd-0.6)/0.5)); $('endName').style.transform='translateX('+((1-nk)*-110)+'%)';
+  $('endSub').style.opacity=M.clamp((t-tEnd-0.95)/0.25);
+  const ck2=M.sp(t,tFree-0.05,[16,0.8]); $('endCta').style.opacity=M.clamp((t-tFree+0.05)/0.12); $('endCta').style.transform='translateX(-50%) scale('+(0.85+0.15*ck2)+')';
+  $('endc').style.display=t>tEnd+0.2?'block':'none';
+  if(V){ $('endLock').style.flexDirection='column'; $('endLock').style.top='40%'; $('endSub').style.top='58%'; $('endSub').style.fontSize='36px'; $('endCta').style.top='65%'; }
+}});
+</script>

@@ -1,0 +1,68 @@
+<!doctype html>
+<!--
+  YouTube thumbnails for the Hoppy videos (1280x720). Open with ?t=overview or ?t=promo.
+  Own shapes only (no Claude logo). All names and numbers are fake demo data.
+-->
+<html><head><meta charset="utf-8">
+<style>
+  @font-face{font-family:Geist;src:url(Geist-Variable.woff2);font-weight:100 900}
+  @font-face{font-family:GeistMono;src:url(GeistMono-Medium.woff2)}
+  *{box-sizing:border-box;margin:0}
+  body{width:1280px;height:720px;overflow:hidden;font-family:Geist,sans-serif;color:#2A1414;
+    background:radial-gradient(110% 90% at 6% 0%,#FFF3E8 0%,rgba(255,243,232,0) 55%),linear-gradient(135deg,#FFE3D0 0%,#FFB791 46%,#FF8F86 100%)}
+  .grain{position:absolute;inset:0;opacity:.07;mix-blend-mode:multiply}
+  .vig{position:absolute;inset:0;background:radial-gradient(120% 100% at 50% 45%,rgba(0,0,0,0) 60%,rgba(122,46,46,.18) 100%)}
+  .logo{position:absolute;left:56px;top:48px;display:flex;align-items:center;gap:18px}
+  .logo img{width:84px;height:84px;border-radius:20px;box-shadow:0 12px 26px rgba(120,40,30,.3)}
+  .logo b{font-size:60px;font-weight:750;letter-spacing:-0.04em}
+  .h{position:absolute;left:56px;font-weight:800;letter-spacing:-0.045em;line-height:.95;white-space:nowrap}
+  .coral{color:#E8456B}
+  .win{position:absolute;border-radius:16px;background:#1F1F1F;overflow:hidden;box-shadow:0 36px 70px -8px rgba(120,40,30,.5),0 6px 14px rgba(60,10,10,.25);color:#CCC}
+  .sbar{position:absolute;left:0;right:0;bottom:0;height:50px;background:#181818;border-top:1px solid #2B2B2B;font-size:22px;color:#BDBDBD;display:flex;align-items:center}
+  .si{height:50px;display:flex;align-items:center;gap:8px;padding:0 13px;white-space:nowrap}
+  .amber{background:#8F7200;color:#fff;font-weight:650}
+  .red{background:#C72E2E;color:#fff;font-weight:650}
+  .tag{white-space:nowrap;position:absolute;border-radius:12px;padding:12px 22px;font-weight:750;letter-spacing:-0.02em;box-shadow:0 14px 28px rgba(90,20,20,.3)}
+</style></head>
+<body>
+<svg class="grain" width="1280" height="720"><filter id="gn"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7"/><feColorMatrix values="0 0 0 0 .4  0 0 0 0 .2  0 0 0 0 .15  0 0 0 .9 0"/></filter><rect width="1280" height="720" filter="url(#gn)"/></svg>
+<div id="app"></div>
+<div class="vig"></div>
+<script>
+const T=new URLSearchParams(location.search).get('t')||'overview';
+const logo='<div class="logo"><img src="icon.png"><b>Hoppy</b></div>';
+const acct=(n,e,p,c)=>`<div style="display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid #2E2E2E">
+  <div style="width:46px;height:46px;border-radius:50%;background:${c};display:flex;align-items:center;justify-content:center;font:700 22px Geist;color:#fff">${n[0]}</div>
+  <div style="flex:1"><div style="font-size:26px;font-weight:650;color:#EEE">${n}</div><div style="font-size:18px;color:#8E8E8E">${e}</div></div>
+  <div style="width:170px"><div style="height:12px;border-radius:6px;background:#3A3A3C;overflow:hidden"><div style="height:100%;width:${p}%;background:${p>=90?'#E05A5A':p>=70?'#E5A50A':'#4FA36A'}"></div></div></div>
+  <div style="width:70px;text-align:right;font-size:26px;font-weight:700;color:#EEE">${p}%</div></div>`;
+if(T==='overview'){
+  document.getElementById('app').innerHTML=logo+
+  `<div class="h" style="top:160px;font-size:104px">LIMIT<br>REACHED?</div>
+   <div class="h coral" style="top:372px;font-size:104px">KEEP<br>CODING</div>
+   <div class="tag" style="left:56px;top:620px;background:#2A1414;color:#FFF3E8;font-size:34px">Free VS Code extension</div>
+   <div class="win" style="left:700px;top:96px;width:520px;height:330px">
+     <div style="padding:20px 22px 0;font-size:20px;color:#9A9A9A;letter-spacing:.04em">CLAUDE CODE</div>
+     <div style="margin:14px 22px;border-radius:12px;background:#3A1D1D;border:2px solid #8A2D2D;padding:18px 20px;font-size:27px;line-height:34px;color:#FFB4B4"><b style="color:#FF8A8A">Usage limit reached</b><br>Resets in 4h 59m</div>
+     <div class="sbar"><div class="si">✦ Claude · Work</div><div class="si red">5h 100%</div></div></div>
+   <div class="win" style="left:640px;top:352px;width:590px;height:330px">
+     <div style="padding:16px 22px;font-size:22px;font-weight:650;color:#EEE;border-bottom:1px solid #2E2E2E">Switch account</div>
+     ${acct('Work','dev@acme.dev',100,'#FF6B8B')}${acct('Personal','me@home.dev',6,'#4EC9B0')}${acct('Side project','side@lab.dev',12,'#C98A1B')}
+   </div>
+   <div class="tag" style="left:1010px;top:302px;background:#FFF4EC;color:#2A1414;font-size:30px;transform:rotate(-4deg)">+ free AI models</div>`;
+}else{
+  document.getElementById('app').innerHTML=logo+
+  `<div class="h" style="top:160px;font-size:104px">SEE YOUR<br><span class="coral">LIMIT</span></div>
+   <div class="h" style="top:372px;font-size:104px">+ TALK</div>
+   <div class="h" style="top:488px;font-size:50px;letter-spacing:-0.03em;font-weight:700;color:#7A3B32">in any language</div>
+   <div class="tag" style="left:56px;top:620px;background:#2A1414;color:#FFF3E8;font-size:34px">Hoppy 1.2 · Free</div>
+   <div class="win" style="left:690px;top:92px;width:540px;height:280px">
+     <div style="padding:22px 24px;font-size:23px;color:#CFCFCF;line-height:34px">Make the login page follow the app's theme</div>
+     <div class="sbar"><div class="si">✦ Claude · Work</div><div class="si amber">▣ 5h 81% · wk 61%</div><div class="si">🎤 Voice</div></div></div>
+   <div class="win" style="left:640px;top:404px;width:590px;height:290px;background:#FFF8F3;color:#2A1414">
+     <div style="padding:22px 28px 0;font-size:19px;color:#9A5A50;font-weight:600">🎤 You, speaking Bangla</div>
+     <div style="padding:6px 28px 0;font:700 40px/52px 'Nirmala UI','Noto Sans Bengali',Geist,sans-serif">লগইন পেজে একটা ডার্ক মোড টগল যোগ করো</div>
+     <div style="margin:22px 28px 0;border-radius:12px;background:#1F1F1F;color:#EEE;padding:14px 18px;font-size:26px;line-height:34px">Add a dark mode toggle to the login page.<div style="font-size:16px;color:#D9A27A;margin-top:6px">Voice · translated from Bangla</div></div>
+   </div>`;
+}
+</script></body></html>
