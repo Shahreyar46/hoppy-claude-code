@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.4
+
+- **Adding an account no longer touches your other accounts**: a user reported that after adding a second Claude account, the Main account showed the same login (two entries, one account) and asked to sign in again. Adding an account now signs in through a terminal bound only to the new account's folder (`claude auth login`), and Hoppy switches to it only after the login is saved. Every account stays signed in, as before.
+- **Email check on sign-in**: give the account's email when you add it; Hoppy fills it on the sign-in page and warns if the browser signed in with a different claude.ai account.
+- **Same login in two accounts**: Hoppy now notices when two accounts hold the same Claude login, tells you once, and offers to sign in again to the right one.
+- Switching to an account that is not signed in opens the same safe sign-in instead of an empty Claude tab.
+- Cancelling **Add account** no longer leaves an empty "needs login" entry behind.
+
 ## 1.2.3
 
 - **Usage credits**: if an account has Claude usage credits (extra usage) turned on, the hover card and the Hoppy Usage sidebar now show how much of the monthly credit limit is spent, for example "Usage credits $23.30 of $500.00 this month". It never marks the account as at its limit.

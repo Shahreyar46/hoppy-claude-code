@@ -162,7 +162,8 @@ Click **Voice** in the status bar (or `Ctrl+Alt+Shift+V`), speak, click again. T
 
 Hoppy finds your Claude accounts by itself: `~/.claude` and every `~/.claude-account*` folder. Each folder is one login.
 
-- **Add one**: status bar → **Add Claude account** → give it a name. A new Claude tab opens and asks you to log in to that account.
+- **Add one**: status bar → **Add Claude account** → give it a name and (optionally) its email. A terminal opens the Claude sign-in for that account only; finish it in your browser and Hoppy switches to it. Your other accounts stay signed in. If your browser is signed in to claude.ai with another account, sign out there or use a private window first.
+- **Same login twice?** If two accounts ever show the same email, Hoppy warns you and offers **Sign in to …** to put the right account back.
 - **Rename**: status bar → **Rename an account** (e.g. "Work (Max)", "Personal").
 - **Switch**: click the status bar → pick the account. A new Claude tab opens on it right away; tabs already open keep their account until closed (or choose **Reload all tabs**).
 - **Remove**: Settings → Accounts → **Edit** → **Remove account…** (or Hoppy menu → **Remove an account**). Hoppy shows the folder, its size and chats, and asks first. The folder (login, chats, settings) goes to the Recycle Bin, so you can restore it. Main (`~/.claude`) can't be removed.

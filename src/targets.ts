@@ -10,6 +10,8 @@ export interface Target {
     dir: string;
     label: string;
     email?: string;
+    /** Anthropic account id of the login stored in this folder; two folders with one id share a login. */
+    accountId?: string;
     loggedIn: boolean;
 }
 
@@ -28,22 +30,41 @@ export function sameDir(a: string, b: string): boolean {
     return norm(a) === norm(b);
 }
 
-function readEmail(dir: string): string | undefined {
+/** Login stored in an account folder: email and Anthropic account id, from Claude Code's state file. */
+export function readAccount(dir: string): { email?: string; accountId?: string } {
     const candidates = [path.join(dir, '.claude.json')];
     if (sameDir(dir, path.join(os.homedir(), '.claude'))) {
         candidates.push(path.join(os.homedir(), '.claude.json'));
     }
     for (const file of candidates) {
         try {
-            const email = JSON.parse(fs.readFileSync(file, 'utf8')).oauthAccount?.emailAddress;
-            if (email) {
-                return email;
+            const o = JSON.parse(fs.readFileSync(file, 'utf8')).oauthAccount;
+            if (o?.emailAddress) {
+                return { email: o.emailAddress, accountId: o.accountUuid || undefined };
             }
         } catch {
             // missing or unreadable state file
         }
     }
-    return undefined;
+    return {};
+}
+
+/**
+ * Pairs of signed-in folders that hold the same Claude login. That means one folder lost its own login,
+ * e.g. a sign-in ran in a process still bound to another folder, or the browser reused another account.
+ */
+export function sharedLogins(list: Target[]): [Target, Target][] {
+    const pairs: [Target, Target][] = [];
+    const claude = list.filter((t) => t.kind === 'claude' && t.loggedIn && (t.accountId || t.email));
+    const key = (t: Target) => (t.accountId || t.email || '').toLowerCase();
+    for (let i = 0; i < claude.length; i++) {
+        for (let j = i + 1; j < claude.length; j++) {
+            if (key(claude[i]) === key(claude[j])) {
+                pairs.push([claude[i], claude[j]]);
+            }
+        }
+    }
+    return pairs;
 }
 
 function labelFor(dir: string): string {
@@ -75,7 +96,7 @@ export function listTargets(): Target[] {
         kind: 'claude',
         dir,
         label: labelFor(dir),
-        email: readEmail(dir),
+        ...readAccount(dir),
         loggedIn: fs.existsSync(path.join(dir, '.credentials.json')),
     }));
     return [...claude, { kind: 'other', dir: routerDir(), label: 'Other AI', loggedIn: true }];
@@ -108,6 +129,11 @@ export async function setTarget(t: Target): Promise<void> {
     if (isProjectPinned()) {
         await pinProject(t);
     }
+}
+
+/** True for the default ~/.claude folder, which Claude Code uses when CLAUDE_CONFIG_DIR is not set. */
+export function isDefaultDir(dir: string): boolean {
+    return sameDir(dir, path.join(os.homedir(), '.claude'));
 }
 
 function envFor(t: Target): EnvVar[] {
@@ -182,13 +208,39 @@ export async function applyProjectPin(): Promise<Target | undefined> {
 
 /** Creates the next free ~/.claude-accountN folder for a new Claude login. */
 export function createAccountDir(): string {
-    for (let n = 2; ; n++) {
+    for (let n = 2; n < 1000; n++) {
         const dir = path.join(os.homedir(), `.claude-account${n}`);
-        if (!fs.existsSync(dir)) {
-            fs.mkdirSync(dir, { recursive: true });
+        if (fs.existsSync(dir)) {
+            continue;
+        }
+        try {
+            fs.mkdirSync(dir);
             return dir;
+        } catch {
+            // Windows refuses a folder that is still being deleted (EPERM); take the next number.
         }
     }
+    throw new Error('Could not create a new account folder in your home folder');
+}
+
+/** Removes an account folder that never got a login (cancelled add), and its name. Best effort. */
+export async function dropEmptyAccount(dir: string): Promise<void> {
+    if (fs.existsSync(path.join(dir, '.credentials.json'))) {
+        return;
+    }
+    try {
+        fs.rmSync(dir, { recursive: true, force: true });
+    } catch {
+        // still in use; it stays listed as "needs login"
+    }
+    const cfg = vscode.workspace.getConfiguration('hoppy');
+    const labels = { ...(cfg.get<Record<string, string>>('accountLabels') || {}) };
+    for (const k of Object.keys(labels)) {
+        if (sameDir(k.replace(/^~/, os.homedir()), dir)) {
+            delete labels[k];
+        }
+    }
+    await cfg.update('accountLabels', labels, vscode.ConfigurationTarget.Global);
 }
 
 export async function setLabel(t: Target, label: string): Promise<void> {

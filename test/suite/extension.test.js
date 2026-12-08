@@ -852,6 +852,201 @@ suite('Hoppy', () => {
         assert.ok(require(path.join(out, 'extension.js')).PANEL_SETTLE_MS > 1000);
     });
 
+    test('shared login: two folders with one Claude account are found, different ones are not', () => {
+        const t = (dir, accountId, email, loggedIn = true) => ({ kind: 'claude', dir, label: dir, accountId, email, loggedIn });
+        const list = [t('a', 'u1', 'x@a'), t('b', 'u2', 'y@a'), t('c', 'U1', 'x@a'), t('d', 'u1', 'x@a', false), { kind: 'other', dir: 'o', label: 'o', loggedIn: true }];
+        const pairs = targets.sharedLogins(list);
+        assert.deepStrictEqual(pairs.map(([a, b]) => a.dir + b.dir), ['ac'], 'only a+c share a login (case ignored, logged-out d skipped)');
+        assert.deepStrictEqual(targets.sharedLogins(targets.listTargets()), [], 'real accounts on this PC hold different logins');
+    });
+
+    // Helpers for the real Main <-> Account 2 checks below. Logins are only read, never written.
+    const { execSync } = require('child_process');
+    const claudePids = () => execSync('tasklist /FI "IMAGENAME eq claude.exe" /FO CSV /NH', { encoding: 'utf8' })
+        .split('\n').filter((l) => l.includes('claude.exe')).map((l) => l.split('","')[1]);
+    const touchedSince = (dir, t0) => {
+        let newest = 0;
+        const walk = (d, depth) => {
+            for (const n of fs.existsSync(d) ? fs.readdirSync(d) : []) {
+                const p = path.join(d, n);
+                const st = fs.statSync(p);
+                newest = Math.max(newest, st.mtimeMs);
+                if (st.isDirectory() && depth < 2 && n !== 'projects' && n !== 'plugins') walk(p, depth + 1);
+            }
+        };
+        walk(dir, 0);
+        return newest > t0;
+    };
+    const loginSnapshot = () => targets.listTargets().filter((t) => t.kind === 'claude' && t.loggedIn).map((t) => {
+        const f = path.join(t.dir, '.credentials.json');
+        return `${t.dir}|${t.accountId}|${fs.statSync(f).size}`;
+    }).join('\n');
+
+    test('Main <-> Account 2: each switch opens a new tab on the right folder, logins untouched', async function () {
+        this.timeout(150000);
+        const logins = loginSnapshot();
+        const list = targets.listTargets();
+        const main = list.find((x) => x.dir.toLowerCase().endsWith('\\.claude'));
+        const acct2 = list.find((t) => /\.claude-account2$/i.test(t.dir));
+        for (const [to, notTo] of [[acct2, main], [main, acct2], [acct2, main], [main, acct2]]) {
+            await targets.setTarget(to);
+            await new Promise((r) => setTimeout(r, 1800));
+            const before = new Set(claudePids());
+            const t0 = Date.now();
+            await vscode.commands.executeCommand('claude-vscode.editor.open');
+            let started = [];
+            for (let i = 0; i < 40 && !(started.length && touchedSince(to.dir, t0)); i++) {
+                await new Promise((r) => setTimeout(r, 500));
+                started = claudePids().filter((p) => !before.has(p));
+            }
+            await new Promise((r) => setTimeout(r, 2000));
+            console.log(`    -> ${to.label} <${to.email}>: process ${JSON.stringify(started)}, wrote ${to.label}: ${touchedSince(to.dir, t0)}, wrote ${notTo.label}: ${touchedSince(notTo.dir, t0)}`);
+            assert.ok(started.length > 0, 'a Claude process started');
+            assert.ok(touchedSince(to.dir, t0), `new tab used ${to.dir}`);
+            assert.ok(!touchedSince(notTo.dir, t0), `new tab did not use ${notTo.dir}`);
+            await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+            await new Promise((r) => setTimeout(r, 1500));
+        }
+        assert.strictEqual(loginSnapshot(), logins, 'no login changed');
+        const now = targets.listTargets().filter((t) => t.kind === 'claude' && t.loggedIn);
+        assert.notStrictEqual(now.find((t) => t.dir === main.dir).email, now.find((t) => t.dir === acct2.dir).email, 'Main and Account 2 still different accounts');
+    });
+
+    test('add account: sign-in runs in a terminal bound to the new folder; panel stays put until it is saved', async function () {
+        this.timeout(60000);
+        const home = os.homedir();
+        const existing = new Set(fs.readdirSync(home));
+        const logins = loginSnapshot();
+        const panelBefore = configDirVar();
+        const realInput = vscode.window.showInputBox;
+        const realWarn = vscode.window.showWarningMessage;
+        const warned = [];
+        const answers = ['Hoppy Test', 'hoppy.test@example.com'];
+        vscode.window.showInputBox = async () => answers.shift();
+        vscode.window.showWarningMessage = async (msg) => (warned.push(msg), undefined);
+        let created;
+        try {
+            const run = vscode.commands.executeCommand('hoppy.addAccount');
+            let term;
+            for (let i = 0; i < 40 && !term; i++) {
+                await new Promise((r) => setTimeout(r, 250));
+                term = vscode.window.terminals.find((t) => t.name === 'Hoppy: sign in to Hoppy Test');
+            }
+            created = fs.readdirSync(home).find((n) => /^\.claude-account\d+$/i.test(n) && !existing.has(n));
+            assert.ok(term, 'sign-in terminal opened');
+            assert.ok(created, 'new account folder created');
+            const opts = term.creationOptions;
+            console.log(`    terminal: ${path.basename(opts.shellPath)} ${opts.shellArgs.join(' ')} CLAUDE_CONFIG_DIR=${opts.env.CLAUDE_CONFIG_DIR}`);
+            assert.ok(/claude(\.exe)?$/i.test(opts.shellPath), 'runs Claude Code CLI');
+            assert.deepStrictEqual(opts.shellArgs, ['auth', 'login', '--email', 'hoppy.test@example.com'], 'email filled on the sign-in page');
+            assert.ok(targets.sameDir(opts.env.CLAUDE_CONFIG_DIR, path.join(home, created)), 'bound to the new folder');
+            await new Promise((r) => setTimeout(r, 1500));
+            assert.strictEqual(configDirVar(), panelBefore, 'panel not switched before the login is saved');
+            term.dispose();
+            await run;
+            assert.ok(warned.some((m) => m.includes('was not finished')), 'cancel is reported: ' + JSON.stringify(warned));
+            assert.strictEqual(configDirVar(), panelBefore, 'panel still not switched after cancel');
+            assert.strictEqual(loginSnapshot(), logins, 'Main and Account 2 logins untouched');
+            assert.ok(!targets.listTargets().some((t) => t.label === 'Hoppy Test'), 'cancelled account not left in the list');
+        } finally {
+            vscode.window.showInputBox = realInput;
+            vscode.window.showWarningMessage = realWarn;
+            if (created) fs.rmSync(path.join(home, created), { recursive: true, force: true });
+        }
+    });
+
+    // Sabbir's report, end to end. The browser step is simulated by writing the login files the CLI writes
+    // (fake, already expired token, so nothing is sent to Anthropic). Real accounts are only read.
+    const sabbirCase = async (label, email, account) => {
+        const home = os.homedir();
+        // A cancelled sign-in from the test before can hold its deleted folder for a moment (Windows).
+        for (let i = 0; i < 20 && fs.readdirSync(home).some((n) => /^\.claude-account([3-9]|\d\d)$/i.test(n)); i++) {
+            await new Promise((r) => setTimeout(r, 500));
+        }
+        await new Promise((r) => setTimeout(r, 3000));
+        const existing = new Set(fs.readdirSync(home));
+        const logins = loginSnapshot();
+        const main = targets.listTargets().find((x) => x.dir.toLowerCase().endsWith('\.claude'));
+        await targets.setTarget(main);
+        const real = { input: vscode.window.showInputBox, warn: vscode.window.showWarningMessage, info: vscode.window.showInformationMessage };
+        const answers = [label, email];
+        const warned = [];
+        vscode.window.showInputBox = async () => answers.shift();
+        vscode.window.showWarningMessage = async (msg) => (warned.push(msg), undefined);
+        vscode.window.showInformationMessage = async () => undefined;
+        let dir;
+        try {
+            const run = vscode.commands.executeCommand('hoppy.addAccount');
+            let term;
+            for (let i = 0; i < 40 && !term; i++) {
+                await new Promise((r) => setTimeout(r, 250));
+                term = vscode.window.terminals.find((t) => t.name === `Hoppy: sign in to ${label}`);
+            }
+            dir = path.join(home, fs.readdirSync(home).find((n) => /^\.claude-account\d+$/i.test(n) && !existing.has(n)));
+            assert.ok(term && targets.sameDir(term.creationOptions.env.CLAUDE_CONFIG_DIR, dir), 'sign-in bound to the new folder');
+            assert.ok(targets.sameDir(targets.currentDir(), main.dir), 'still on Main while signing in');
+            // "Browser sign-in finished": the CLI writes these two files into ITS folder only.
+            fs.writeFileSync(path.join(dir, '.claude.json'), JSON.stringify({ oauthAccount: account }));
+            fs.writeFileSync(path.join(dir, '.credentials.json'), JSON.stringify({ claudeAiOauth: { accessToken: 'fake', refreshToken: 'fake', expiresAt: 1 } }));
+            await run;
+            return { dir, warned, logins, main };
+        } finally {
+            vscode.window.showInputBox = real.input;
+            vscode.window.showWarningMessage = real.warn;
+            vscode.window.showInformationMessage = real.info;
+            vscode.window.terminals.filter((t) => t.name.startsWith('Hoppy: sign in')).forEach((t) => t.dispose());
+        }
+    };
+    const cleanup = async (r, main) => {
+        await targets.setTarget(main);
+        await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+        await new Promise((res) => setTimeout(res, 1500));
+        if (r?.dir) fs.rmSync(r.dir, { recursive: true, force: true });
+    };
+
+    test('Sabbir case 1: Main stays Main after adding Personal; both listed; can switch back to Main', async function () {
+        this.timeout(90000);
+        let r;
+        try {
+            r = await sabbirCase('Personal Test', 'personal.test@example.com', { emailAddress: 'personal.test@example.com', accountUuid: 'test-personal-uuid' });
+            const list = targets.listTargets().filter((t) => t.kind === 'claude');
+            console.log('    after add:', list.map((t) => `${t.label} <${t.email}>${targets.isCurrent(t) ? ' (current)' : ''}`).join(' | '));
+            assert.ok(targets.sameDir(targets.currentDir(), r.dir), 'switched to the new account after sign-in');
+            assert.strictEqual(loginSnapshot().split('\n').filter((l) => !l.toLowerCase().startsWith(r.dir.toLowerCase())).join('\n'), r.logins, 'Main and Account 2 logins untouched');
+            const main = list.find((t) => targets.sameDir(t.dir, r.main.dir));
+            assert.strictEqual(main.email, r.main.email, 'Main still has its own email (not replaced by Personal)');
+            assert.ok(list.some((t) => t.email === 'personal.test@example.com' && t.label === 'Personal Test'), 'Personal listed under its own name');
+            assert.deepStrictEqual(targets.sharedLogins(targets.listTargets()), [], 'no two entries with one account');
+            assert.ok(!r.warned.length, 'no warnings: ' + JSON.stringify(r.warned));
+            const realInfo = vscode.window.showInformationMessage;
+            vscode.window.showInformationMessage = async () => undefined;
+            try {
+                await vscode.commands.executeCommand('hoppy.switchToDir', r.main.dir);
+            } finally {
+                vscode.window.showInformationMessage = realInfo;
+            }
+            assert.ok(targets.sameDir(targets.currentDir(), r.main.dir), 'switched back to Main, no sign-in asked');
+            assert.ok(!vscode.window.terminals.some((t) => t.name.startsWith('Hoppy: sign in')), 'no sign-in opened for Main');
+        } finally {
+            await cleanup(r, targets.listTargets().find((x) => x.dir.toLowerCase().endsWith('\.claude')));
+        }
+    });
+
+    test('Sabbir case 2: browser signs in with Main\'s account by mistake -> Hoppy warns (email + same login)', async function () {
+        this.timeout(90000);
+        let r;
+        const mainNow = targets.listTargets().find((x) => x.dir.toLowerCase().endsWith('\.claude'));
+        try {
+            r = await sabbirCase('Personal Wrong', 'personal.test@example.com', { emailAddress: mainNow.email, accountUuid: mainNow.accountId });
+            console.log('    warnings:', r.warned.map((w) => w.slice(0, 90)).join(' || '));
+            assert.ok(r.warned.some((w) => w.includes(`signed in as ${mainNow.email}, not personal.test@example.com`)), 'wrong-email warning');
+            assert.ok(r.warned.some((w) => w.includes('same Claude account as "Main"')), 'same-login warning');
+            assert.strictEqual(loginSnapshot().split('\n').filter((l) => !l.toLowerCase().startsWith(r.dir.toLowerCase())).join('\n'), r.logins, 'Main itself still untouched');
+        } finally {
+            await cleanup(r, mainNow);
+        }
+    });
+
     suiteTeardown(async () => {
         await vscode.commands.executeCommand('workbench.action.closeAllEditors');
     });

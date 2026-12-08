@@ -1,3 +1,4 @@
+import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
 import * as vscode from 'vscode';
@@ -11,7 +12,7 @@ import { applyToCcr, fetchFreeModels, runSetup } from './setup';
 import { exportSettings, importSettings } from './portable';
 import { modelContext, SettingsPanel } from './settings';
 import { installSkill } from './skill';
-import { colorFor, createAccountDir, currentDir, currentTarget, describe, isCurrent, applyProjectPin, isProjectPinned, listTargets, pinProject, sameDir, setLabel, setTarget, Target, unpinProject } from './targets';
+import { colorFor, createAccountDir, currentDir, dropEmptyAccount, currentTarget, describe, isCurrent, isDefaultDir, applyProjectPin, isProjectPinned, listTargets, pinProject, sameDir, setLabel, setTarget, sharedLogins, Target, unpinProject } from './targets';
 import { cachedUsage, formatTokens, initUsage, refreshUsage, usageLine } from './usage';
 import { learn, leftLabel, loadCaps, raiseIfPassed, saveCaps } from './caps';
 import { buildCards, buildRows, cardsMarkdown, openRouterQuota, Quota, quotaDetail, renderCards, rowLevel, statusUsageText, UsageRow, UsageViewProvider } from './usageView';
@@ -257,8 +258,110 @@ async function pointPanelAt(context: vscode.ExtensionContext, t: Target): Promis
     await setTarget(t);
 }
 
+/** Claude Code's own CLI: the copy inside the Claude Code extension, else `claude` on PATH. */
+function claudeCli(): string {
+    const ext = vscode.extensions.getExtension('anthropic.claude-code');
+    for (const name of ['claude.exe', 'claude']) {
+        const file = ext && path.join(ext.extensionPath, 'resources', 'native-binary', name);
+        if (file && fs.existsSync(file)) {
+            return file;
+        }
+    }
+    return 'claude';
+}
+
+const mtime = (file: string) => {
+    try {
+        return fs.statSync(file).mtimeMs;
+    } catch {
+        return 0;
+    }
+};
+
+/**
+ * Signs a Claude account folder in with `claude auth login` in a terminal bound to exactly that folder, so
+ * the login cannot land in another account's folder. The Claude panel sends its sign-in through a running
+ * Claude process, and one that started before a switch (a chat still replying) is still on the previous
+ * folder; a user reported a new login replacing Main (two entries, one account). Switches once saved.
+ */
+async function signInAccount(context: vscode.ExtensionContext, t: Target, note = '', email?: string): Promise<boolean> {
+    const creds = path.join(t.dir, '.credentials.json');
+    const before = mtime(creds);
+    const term = vscode.window.createTerminal({
+        name: `Hoppy: sign in to ${t.label}`,
+        shellPath: claudeCli(),
+        // --email fills the login page, so the browser does not quietly reuse the claude.ai account it is signed in to.
+        shellArgs: ['auth', 'login', ...(email ? ['--email', email] : [])],
+        // Main has no CLAUDE_CONFIG_DIR (Claude Code then also reads ~/.claude.json), like setTarget.
+        env: { CLAUDE_CONFIG_DIR: isDefaultDir(t.dir) ? null : t.dir, CLAUDECODE: null, CLAUDE_CODE_ENTRYPOINT: null },
+        iconPath: new vscode.ThemeIcon('sparkle'),
+    });
+    term.show();
+    log(`sign in: ${t.label} (${t.dir}) via ${claudeCli()}`);
+    vscode.window.setStatusBarMessage(`$(sign-in) Hoppy: finish the Claude sign-in for "${t.label}" in your browser; check it shows ${email ?? 'the right account'}`, 30000);
+    const saved = await new Promise<boolean>((resolve) => {
+        const timer = setInterval(() => mtime(creds) > before && done(true), 1000);
+        const closed = vscode.window.onDidCloseTerminal((x) => x === term && done(mtime(creds) > before));
+        const limit = setTimeout(() => done(false), 15 * 60 * 1000);
+        function done(ok: boolean) {
+            clearInterval(timer);
+            clearTimeout(limit);
+            closed.dispose();
+            resolve(ok);
+        }
+    });
+    log(`sign in: ${t.label} ${saved ? 'saved' : 'not finished'}`);
+    if (!saved) {
+        const again = await vscode.window.showWarningMessage(`Sign-in for "${t.label}" was not finished.`, 'Try again');
+        return again ? signInAccount(context, t, note, email) : false;
+    }
+    // The login file can land a moment before the account state file; give it a beat.
+    await new Promise((r) => setTimeout(r, 1500));
+    const fresh = listTargets().find((x) => sameDir(x.dir, t.dir)) ?? t;
+    if (email && fresh.email && fresh.email.toLowerCase() !== email.toLowerCase()) {
+        vscode.window.showWarningMessage(`"${fresh.label}" signed in as ${fresh.email}, not ${email}. Your browser was probably signed in to claude.ai with that account. Sign out there (or use a private window) and sign in again.`);
+    }
+    const twin = sharedLogins(listTargets()).find(([a, b]) => sameDir(a.dir, t.dir) || sameDir(b.dir, t.dir));
+    if (twin) {
+        const other = sameDir(twin[0].dir, t.dir) ? twin[1] : twin[0];
+        vscode.window.showWarningMessage(`"${fresh.label}" is signed in to the same Claude account as "${other.label}" (${fresh.email ?? 'same login'}). Sign in again with the other account if that was not intended.`);
+    }
+    if (term.exitStatus === undefined) {
+        term.dispose();
+    }
+    await switchTo(context, fresh, note || `Signed in: ${describe(fresh)}${fresh.email ? ` (${fresh.email})` : ''}.`);
+    return true;
+}
+
+/** Warns once per pair when two account folders hold the same login, and offers to sign in again. */
+async function checkSharedLogins(context: vscode.ExtensionContext): Promise<void> {
+    const warned = context.globalState.get<string[]>('hoppy.sharedLoginWarned') || [];
+    for (const [a, b] of sharedLogins(listTargets())) {
+        const key = [a.dir, b.dir].map((d) => d.toLowerCase()).sort().join('|') + '|' + (a.accountId || a.email);
+        if (warned.includes(key)) {
+            continue;
+        }
+        await context.globalState.update('hoppy.sharedLoginWarned', [...warned, key]);
+        log(`shared login: ${a.label} and ${b.label} hold the same account`);
+        const pick = await vscode.window.showWarningMessage(
+            `"${a.label}" and "${b.label}" are signed in to the same Claude account (${a.email ?? 'same login'}). One of them lost its own login, usually because a sign-in picked the wrong Claude account. Sign in again to get it back.`,
+            `Sign in to ${a.label}`,
+            `Sign in to ${b.label}`,
+        );
+        if (pick) {
+            await signInAccount(context, pick === `Sign in to ${a.label}` ? a : b);
+        }
+        return;
+    }
+}
+
 async function switchTo(context: vscode.ExtensionContext, t: Target, note = ''): Promise<void> {
     if (t.kind === 'other' && !(await prepareOtherAi(context))) {
+        return;
+    }
+    if (t.kind === 'claude' && !t.loggedIn) {
+        // Never point the panel at an empty folder and let it sign in: see signInAccount.
+        await signInAccount(context, t, note);
         return;
     }
     let synced = 0;
@@ -272,9 +375,8 @@ async function switchTo(context: vscode.ExtensionContext, t: Target, note = ''):
     await pointPanelAt(context, t);
     await refreshStatus();
     SettingsPanel.refresh();
-    const login = t.kind === 'claude' && !t.loggedIn ? ' Log in there to finish adding it.' : '';
     const chats = synced ? ` ${synced} chat(s) from your other accounts are in /resume.` : '';
-    await openFreshClaudeTab(`${note || `Now on ${describe(t)}.`}${chats}${login}`);
+    await openFreshClaudeTab(`${note || `Now on ${describe(t)}.`}${chats}`);
     noteWin();
 }
 
@@ -657,11 +759,28 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         if (!label) {
             return;
         }
+        const email = await vscode.window.showInputBox({
+            title: `Add Claude account "${label}"`,
+            prompt: 'Email of this Claude account (optional). Hoppy fills it on the sign-in page and checks it afterwards, so your other accounts stay as they are.',
+            placeHolder: 'you@example.com',
+            ignoreFocusOut: true,
+            validateInput: (v) => (!v.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) ? undefined : 'That does not look like an email'),
+        });
+        if (email === undefined) {
+            return;
+        }
         const dir = createAccountDir();
         const t: Target = { kind: 'claude', dir, label, loggedIn: false };
         await setLabel(t, label);
         radar?.start(claudeConfigDirs());
-        await switchTo(context, t, `Created account "${label}".`);
+        // Sign in first, in a terminal bound to the new folder; the panel switches only after that.
+        if (!(await signInAccount(context, t, `Added account "${label}".`, email.trim() || undefined))) {
+            // Cancelled: no empty "needs login" entry left behind.
+            await dropEmptyAccount(dir);
+            radar?.start(claudeConfigDirs());
+            await refreshStatus();
+            SettingsPanel.refresh();
+        }
     });
 
     context.subscriptions.push(
@@ -877,7 +996,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     const tick = setInterval(() => {
         refreshStatus();
         void checkLimitsEnded(context);
+        void checkSharedLogins(context);
     }, 60000);
+    setTimeout(() => void checkSharedLogins(context), 5000);
     context.subscriptions.push({ dispose: () => clearInterval(tick) });
 
     // Usage numbers: the first scan reads up to 7 days of chats, so it waits until VS Code has settled.

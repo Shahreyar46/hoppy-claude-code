@@ -2,7 +2,7 @@
   "name": "hoppy-claude-code",
   "displayName": "Hoppy - Usage Tracker, Multi-Account Switcher & Voice to Text for Claude Code",
   "description": "Independent extension for Claude Code: see your usage limits (exact 5-hour and weekly %) live in the status bar, keep multiple Claude accounts logged in and switch in one click without losing your chat context, continue the same chat on another account or on free AI models (Gemini, DeepSeek, OpenRouter, Groq and 20 more) when you hit a limit, and use voice to text in any language, including Bangla, with automatic translation. Not affiliated with or endorsed by Anthropic.",
-  "version": "1.2.3",
+  "version": "1.2.4",
   "publisher": "shahreyar",
   "license": "MIT",
   "engines": {
@@ -482,10 +482,10 @@
           {
             "id": "accounts",
             "title": "Add another Claude account",
-            "description": "Optional. Use a work and a personal account side by side: add it, give it a name, then log in in the new Claude tab.\n[Add Claude account](command:hoppy.addAccount)",
+            "description": "Optional. Use a work and a personal account side by side: add it, give it a name, then finish the sign-in that opens for it. Your other accounts stay signed in.\n[Add Claude account](command:hoppy.addAccount)",
             "media": {
               "svg": "media/walkthrough/accounts.svg",
-              "altText": "Step 1: click Add Claude account and name it. Step 2: log in with that account in the new Claude tab."
+              "altText": "Step 1: click Add Claude account and name it. Step 2: finish the sign-in for that account."
             },
             "completionEvents": [
               "onCommand:hoppy.addAccount"
