@@ -2,7 +2,7 @@
   "name": "hoppy-claude-code",
   "displayName": "Hoppy - Usage Tracker, Multi-Account Switcher & Voice to Text for Claude Code",
   "description": "Independent extension for Claude Code: see your usage limits (exact 5-hour and weekly %) live in the status bar, keep multiple Claude accounts logged in and switch in one click without losing your chat context, continue the same chat on another account or on free AI models (Gemini, DeepSeek, OpenRouter, Groq and 20 more) when you hit a limit, and use voice to text in any language, including Bangla, with automatic translation. Not affiliated with or endorsed by Anthropic.",
-  "version": "1.2.4",
+  "version": "1.2.5",
   "publisher": "shahreyar",
   "license": "MIT",
   "engines": {
@@ -135,6 +135,10 @@
       {
         "command": "hoppy.rate",
         "title": "Hoppy: Rate on the Marketplace"
+      },
+      {
+        "command": "hoppy.saveProgress",
+        "title": "Hoppy: Save Progress for Later (ask Claude to write a progress tracker)"
       }
     ],
     "keybindings": [
@@ -279,6 +283,16 @@
           "type": "boolean",
           "default": true,
           "markdownDescription": "Show the exact 5-hour and weekly % used for each Claude account, read from Anthropic (the same numbers as Claude Code's /usage). Hoppy only reads the account's current login token; it never refreshes, changes or stores it. Off: Hoppy shows tokens from local chat files and an estimate."
+        },
+        "hoppy.limitWarnings": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Show a notice when the Claude account in use reaches **95%** and again at **98%** of its 5-hour or weekly limit, with one click to switch account or to ask Claude to save the task in a progress tracker for after the reset. Needs `hoppy.claudeQuota`."
+        },
+        "hoppy.blockUsageCredits": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "**Stop at the limit instead of using usage credits.** On an account with usage credits (extra usage) turned on, Claude Code keeps working past the 5-hour or weekly limit and spends credits. With this on, Hoppy pauses the chat that is replying when a limit is used up and asks first; credits are used only after you choose *Use credits until reset*. Off: credits are used as before. Needs `hoppy.claudeQuota`."
         },
         "hoppy.usageColor": {
           "type": "string",
@@ -597,6 +611,14 @@
   "author": {
     "name": "Shahreyar Shimul"
   },
+  "contributors": [
+    {
+      "name": "Shahreyar Shimul"
+    },
+    {
+      "name": "sabbirsam"
+    }
+  ],
   "keywords": [
     "claude",
     "claude code",

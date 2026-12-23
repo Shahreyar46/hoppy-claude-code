@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.5
+
+- **Switching accounts no longer breaks the chat you are in**: Claude Code ties a chat to the sign-in it started on and will not continue it on another one by itself. Hoppy no longer tries: open chats stay on the account they started on, new chats use the account you switched to, and Hoppy says so after a switch, with a **New chat** button. To carry a chat over, send a message in its tab and choose Claude Code's **Continue in a copy**: Claude Code asks first, because the chat's history then goes to the other account (and that account's organization).
+- **Tabs reopen after a restart**: the recent chats of the open project are copied into the current account, so a tab Claude Code reopens no longer fails on a missing chat file.
+- The "Reload all tabs" button after a switch is gone.
+- **Limit warnings at 95% and 98%**: when the Claude account in use reaches 95%, and again at 98%, of its 5-hour or weekly limit, Hoppy shows a notice with **Switch account** and **Save progress**. Save progress puts a request in the Claude chat box (not sent) asking Claude to write a progress tracker, so the task can continue after the reset. Also in the Command Palette: *Hoppy: Save Progress for Later*. Setting: `hoppy.limitWarnings` (on).
+- **Stop at the limit instead of using usage credits** (opt-in, Hoppy Settings → Accounts → Limits, or `hoppy.blockUsageCredits`): on an account with usage credits turned on, Hoppy pauses the chat that is replying when the 5-hour or weekly limit is used up and asks first. Credits are used only after **Use credits until reset**. Off (default): credits are used as before.
+- Contributors: Shahreyar Shimul, sabbirsam.
+
 ## 1.2.4
 
 - **Adding an account no longer touches your other accounts**: a user reported that after adding a second Claude account, the Main account showed the same login (two entries, one account) and asked to sign in again. Adding an account now signs in through a terminal bound only to the new account's folder (`claude auth login`), and Hoppy switches to it only after the login is saved. Every account stays signed in, as before.

@@ -222,6 +222,15 @@
             <button class="add" data-act="add-account">${ICON.plus} Add Claude account</button>
             <h2 class="section">Other AI</h2>
             ${other ? card(other) : ''}
+            <h2 class="section">Limits</h2>
+            <article class="card">
+                <div class="grow">
+                    <label class="check"><input type="checkbox" id="limit-warnings" ${state.limitWarnings ? 'checked' : ''}> Warn me at 95% and 98% of the 5-hour or weekly limit</label>
+                    <div class="muted small">A notice with one click to switch account, or to ask Claude to save the task in a progress tracker so you can continue after the reset.</div>
+                    <label class="check"><input type="checkbox" id="block-credits" ${state.blockUsageCredits ? 'checked' : ''}> Stop at the limit instead of using usage credits</label>
+                    <div class="muted small">For accounts with usage credits turned on. When a limit is used up, Hoppy pauses the chat that is replying and asks first; credits are used only if you allow them. Off: Claude Code keeps going on credits, as before.</div>
+                </div>
+            </article>
             <p class="fineprint">Use accounts you own, for example Work and Personal. Several accounts used only to get around usage limits can break Anthropic's terms.</p>`;
     }
 
@@ -684,6 +693,8 @@
         } else if (el.id === 'free-only') {
             freeOnly = el.checked;
             render();
+        } else if (el.id === 'limit-warnings' || el.id === 'block-credits') {
+            vscode.postMessage({ type: 'setLimitOption', key: el.id === 'limit-warnings' ? 'limitWarnings' : 'blockUsageCredits', value: el.checked });
         } else if (el.id === 'show-community') {
             vscode.postMessage({ type: 'showCommunity', value: el.checked });
         } else if (el.id === 'enabled-only') {

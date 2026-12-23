@@ -20,6 +20,8 @@ import { cachedQuota, fetchQuota, setQuotaLog } from './quota';
 import { Voice } from './voice';
 import { initRating, noteWin, REVIEW_URL } from './rating';
 import { applyLook } from './statusItem';
+import { carryRecentChats, inThisWindow, liveSessions } from './liveSessions';
+import { LimitGuard } from './limitGuard';
 
 let statusItem: vscode.StatusBarItem;
 let usageItem: vscode.StatusBarItem;
@@ -29,6 +31,8 @@ let usageView: UsageViewProvider | undefined;
 /** Last OpenRouter free-request count, refreshed in the background (the status bar never waits for it). */
 let lastQuota: Quota | undefined;
 let usageLogged = false;
+/** Account folder the panel pointed at when this window last looked, to notice a switch from any window. */
+let lastSeenDir = '';
 /** When the Claude panel last changed account (CLAUDE_CONFIG_DIR), for the settle wait below. */
 let lastPanelChange = 0;
 /**
@@ -224,12 +228,14 @@ async function openFreshClaudeTab(message: string, session?: string): Promise<vo
         opened === 'session'
             ? `${message} It is open in a new tab; send a message to carry on. (Tab empty? Type /resume there and pick it.)`
             : opened === 'tab'
-              ? `${message}${session ? ' Type /resume in the new tab and pick it.' : ''} A new Claude tab is open on it; tabs that were already open stay as they were.`
-              : `${message} Reload to apply.`;
-    const choice = await vscode.window.showInformationMessage(text, 'Reload all tabs');
-    if (choice) {
-        await vscode.commands.executeCommand('workbench.action.reloadWindow');
-    }
+              ? `${message}${session ? ' Type /resume in the new tab and pick it.' : ''} A new Claude tab is open on it.`
+              : `${message} Open a Claude tab to start.`;
+    vscode.window.showInformationMessage(text);
+}
+
+/** Chats open in this window (not Claude Code's warm-up processes). */
+function openChatsHere(): number {
+    return liveSessions().filter((s) => inThisWindow(s) && !/[\\/]anthropic\.claude-code[\\/]/i.test(s.cwd)).length;
 }
 
 /** Makes sure Other AI is usable before switching to it. */
@@ -372,11 +378,28 @@ async function switchTo(context: vscode.ExtensionContext, t: Target, note = ''):
             vscode.window.showWarningMessage(`Could not copy chats: ${String(err)}`);
         }
     }
+    const openChats = openChatsHere();
+    const from = currentTarget();
     await pointPanelAt(context, t);
     await refreshStatus();
     SettingsPanel.refresh();
-    const chats = synced ? ` ${synced} chat(s) from your other accounts are in /resume.` : '';
-    await openFreshClaudeTab(`${note || `Now on ${describe(t)}.`}${chats}`);
+    const chats = synced ? ` ${synced} chat(s) from your other accounts were copied here.` : '';
+    const head = `${note || `Now on ${describe(t)}.`}${chats}`;
+    if (openChats && !sameDir(from.dir, t.dir)) {
+        // Claude Code ties a chat to the sign-in it started on and refuses to continue it on another one
+        // without the user's say-so ("Continue in a copy"), since the history then goes to the other
+        // account and its organization. Hoppy leaves open chats on their account and never moves them.
+        const n = openChats > 1 ? `${openChats} open Claude chats stay` : 'Your open Claude chat stays';
+        const pick = await vscode.window.showInformationMessage(
+            `${head} ${n} on ${describe(from)}, the account ${openChats > 1 ? 'they' : 'it'} started on. New chats use ${describe(t)}. To carry a chat over, send a message in its tab and choose "Continue in a copy" (its history then goes to ${describe(t)}).`,
+            'New chat',
+        );
+        if (pick) {
+            await openFreshClaudeTab(`New chat on ${describe(t)}.`);
+        }
+    } else {
+        await openFreshClaudeTab(head);
+    }
     noteWin();
 }
 
@@ -479,7 +502,9 @@ async function onLimitHit(context: vscode.ExtensionContext, hit: LimitHit): Prom
     const what = hit.kind === 'other' ? 'a usage limit' : `its ${hit.kind} limit`;
     const fromName = from ? describe(from) : 'Claude';
     const chat = chatFromFile(hit.sessionFile, from ?? currentTarget());
-    const go = async (dest: Target) => (chat ? continueChatOn(context, chat, dest) : switchTo(context, dest));
+    // Switching to a Claude account leaves this chat on its own account (Claude Code asks before it
+    // continues on another sign-in); Other AI may need a shorter hand-over, which continueChatOn offers.
+    const go = async (dest: Target) => (chat && dest.kind === 'other' ? continueChatOn(context, chat, dest) : switchTo(context, dest));
 
     // The user opted in to skip the question: continue right away and say how to undo it.
     const mode = vscode.workspace.getConfiguration('hoppy').get<string>('onLimit', 'ask');
@@ -939,6 +964,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         vscode.workspace.onDidChangeConfiguration((e) => {
             if (e.affectsConfiguration('claudeCode.environmentVariables')) {
                 lastPanelChange = Date.now();
+                followAccountChange();
                 // New account in the panel: fetch its exact numbers now instead of showing an old cache.
                 if (vscode.workspace.getConfiguration('hoppy').get<boolean>('claudeQuota', true)) {
                     void fetchQuota(currentDir(), true).then(() => refreshStatus());
@@ -954,6 +980,31 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     );
 
     globalState = context.globalState;
+    // 95% / 98% notices and the optional "no usage credits" stop (limitGuard.ts).
+    const guard = new LimitGuard(context.globalState, () => vscode.commands.executeCommand('hoppy.useClaude'));
+    context.subscriptions.push(guard);
+    guard.start();
+    register('hoppy.saveProgress', () => guard.saveProgress());
+    context.subscriptions.push(
+        vscode.workspace.onDidChangeConfiguration((e) => {
+            if (e.affectsConfiguration('hoppy.blockUsageCredits') || e.affectsConfiguration('hoppy.limitWarnings') || e.affectsConfiguration('claudeCode.environmentVariables')) {
+                void guard.check();
+            }
+        }),
+    );
+    lastSeenDir = currentDir();
+    // Tabs Claude Code reopens after a restart resume from the current account folder: make sure the
+    // recent chats of this window are there (a switch made while VS Code was closing, or by hand).
+    setTimeout(() => {
+        try {
+            const n = carryRecentChats(currentTarget());
+            if (n) {
+                log(`startup: copied ${n} recent chat(s) into ${currentDir()} so reopened tabs resume`);
+            }
+        } catch (err) {
+            log(`startup: could not copy recent chats: ${String(err)}`);
+        }
+    }, 0);
     // Quota results in View > Output > Hoppy, only when they change per account.
     const lastQuotaLine = new Map<string, string>();
     setQuotaLog((line) => {
@@ -972,6 +1023,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
             await fetchQuota(t.dir, true);
         }
         await refreshStatus();
+        await guard.check();
     });
     radar = new LimitRadar(context.globalState);
     SettingsPanel.limitLabel = (dir) => {
@@ -1079,5 +1131,29 @@ export function isNewerMinor(now: string, before: string | undefined): boolean {
 }
 
 export function deactivate(): void {
-    // The gateway keeps running for other windows; nothing to clean up.
+    // The gateway keeps running for other windows.
+}
+
+/**
+ * The panel's account changed (Hoppy in any window, a pin, or a hand edit). Open chats are NOT moved:
+ * Claude Code refuses to continue a chat on another sign-in without the user choosing "Continue in a
+ * copy", and ending its process to force it only broke the tab ("process exited with code 1"). Recent
+ * chats are still copied in, so a tab Claude Code reopens after a restart offers that choice instead of
+ * failing on a missing file.
+ */
+function followAccountChange(): void {
+    const dir = currentDir();
+    if (sameDir(dir, lastSeenDir)) {
+        return;
+    }
+    lastSeenDir = dir;
+    const dest = currentTarget();
+    try {
+        const n = carryRecentChats(dest);
+        if (n) {
+            log(`switch: copied ${n} recent chat(s) of this window into ${dest.dir}`);
+        }
+    } catch (err) {
+        log(`switch: could not copy recent chats: ${String(err)}`);
+    }
 }
