@@ -132,6 +132,11 @@ Tired of the question? After your first hop Hoppy offers **Always continue on an
 
 **Ctrl+Alt+H** flips back to the account or model you used before.
 
+### Warnings and usage credits
+
+- At **95%** and again at **98%** of the 5-hour or weekly limit, Hoppy shows a notice: **Switch account**, or **Save progress** (asks Claude to write a progress tracker so you can continue after the reset). Turn off with `hoppy.limitWarnings`.
+- **Stop at the limit instead of using usage credits** (Settings → Accounts → Limits): if usage credits are turned on for the account, Hoppy pauses the running chat when a limit is used up and asks before any credits are spent. Off by default, so credits work as before.
+
 ## One account per project
 
 Hoppy menu → **Always use Claude · Work in this project**. Whenever you open or come back to that project's window, Hoppy points the Claude panel at Work again. Switching inside the project moves the pin; **This project always uses …** in the menu removes it.
@@ -251,6 +256,7 @@ After changing models or the backups list in settings.json, run **Refresh model 
 
 - [Claude Code Router](https://github.com/musistudio/claude-code-router) (ccr) runs a local gateway on `127.0.0.1:3456` that speaks Claude's API format and forwards requests to the services you connected (OpenRouter, Gemini, DeepSeek, GLM, Groq, Cerebras, Mistral or NVIDIA NIM).
 - Switching sets `CLAUDE_CONFIG_DIR` for the Claude Code extension: an account folder (`~/.claude`, `~/.claude-account2`, …) or the Other AI folder (`~/.claude-router`) that points at the gateway. Logins stay in their own folders and are never copied or forwarded.
+- Claude Code reads that folder only when it starts a chat's process, so Hoppy moves chats that are already open: when a chat is between replies, its file is copied under the same session id into the new folder and its old process is ended. Claude Code resumes it from the new folder with your next message, in the same tab.
 - Chats are JSONL files under `<folder>/projects/<project>/`. Syncing and handoff copy them between folders. When a chat moves to a different Claude account, Claude's internal "thinking" entries are removed (they are tied to the account that made them) and the chat is re-linked around them; every message, tool call and result is kept. The original file is never changed.
 - ccr stores its config in SQLite. The extension edits it with a small Node script while ccr is stopped. API keys are passed through stdin and never printed.
 - The extension never adds an Anthropic provider and removes one if found, so Claude is never billed per token through the router.
@@ -266,3 +272,8 @@ npm install
 npm run compile
 npx vsce package --target win32-x64   # creates hoppy-claude-code-win32-x64-<version>.vsix
 ```
+
+## Contributors
+
+- Shahreyar Shimul (author)
+- sabbirsam

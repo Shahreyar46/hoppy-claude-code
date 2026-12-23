@@ -289,6 +289,8 @@ export class SettingsPanel {
             catalog: catalog.filter((c) => providerState.some((p) => p.id === c.provider && p.enabled)).map((c) => enrich(c, this.context.extensionPath)),
             catalogUpdated: loadCatalog(this.context.extensionPath).updated,
             showCommunity: cfg.get<boolean>('showCommunityProviders', false),
+            limitWarnings: cfg.get<boolean>('limitWarnings', true),
+            blockUsageCredits: cfg.get<boolean>('blockUsageCredits', false),
             mainModel: cfg.get<string>('mainModel'),
             smallModel: cfg.get<string>('smallModel'),
             fallback: cfg.get<string[]>('fallbackModels') || [],
@@ -432,6 +434,14 @@ export class SettingsPanel {
                 await vscode.workspace.getConfiguration('hoppy').update('customProviders', customProviders().filter((c) => c.id !== id), vscode.ConfigurationTarget.Global);
                 const live = (await ccrStatus(this.context.extensionPath)).providers?.some((p) => p.name === id);
                 return live ? this.save({ removeProviders: [id] }, 'Custom provider removed.') : this.sendState();
+            }
+            case 'setLimitOption': {
+                const key = String(m.key);
+                if (key !== 'limitWarnings' && key !== 'blockUsageCredits') {
+                    return;
+                }
+                await vscode.workspace.getConfiguration('hoppy').update(key, !!m.value, vscode.ConfigurationTarget.Global);
+                return this.sendState();
             }
             case 'showCommunity':
                 await vscode.workspace.getConfiguration('hoppy').update('showCommunityProviders', !!m.value, vscode.ConfigurationTarget.Global);
